@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "jellyfin-mcp"
 version = "0.1.0"
-description = "FastMCP 3.2+ server for Jellyfin Media Server â€” open-source Plex alternative with plugins, WebSocket real-time events, and full OpenAPI. Includes React webapp + Tauri native wrapper."
+description = "FastMCP 3.2+ server for Jellyfin Media Server - open-source Plex alternative with plugins, WebSocket real-time events, and full OpenAPI. Includes React webapp + Tauri native wrapper."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
