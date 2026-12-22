@@ -1,4 +1,9 @@
 
+## [Unreleased] - 2026-12-22
+
+### Fixed
+- `jellyfin_media`, `jellyfin_server`, `jellyfin_streaming` and `jellyfin_rag` were flagged read-only although they can delete, restart, stop sessions or purge the index. They are now flagged destructive, so MCP clients ask first. Regression test in `tests/unit/test_tool_annotations.py`.
+
 ## [Unreleased] — 2026-06-14
 
 ### Added

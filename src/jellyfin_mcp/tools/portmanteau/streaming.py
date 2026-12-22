@@ -9,7 +9,7 @@ from ...app import mcp
 from ...services.registry import get_jellyfin_service
 
 
-@mcp.tool(version="1.0.0", annotations={"readOnlyHint": True})
+@mcp.tool(version="1.0.0", annotations={"readOnlyHint": False, "destructiveHint": True})
 async def jellyfin_streaming(
     operation: Annotated[
         Literal[

@@ -12,7 +12,7 @@ from ...utils import get_logger
 logger = get_logger(__name__)
 
 
-@mcp.tool(version="1.0.0", annotations={"readOnlyHint": True})
+@mcp.tool(version="1.0.0", annotations={"readOnlyHint": False, "destructiveHint": True})
 async def jellyfin_rag(
     operation: Annotated[
         Literal["sync", "search", "status", "reindex", "purge"],
