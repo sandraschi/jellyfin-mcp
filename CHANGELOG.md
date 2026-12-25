@@ -1,4 +1,20 @@
 
+## [Unreleased] - 2026-12-26
+
+### Fixed
+- `jellyfin_agentic` never reached a language model: it called FastMCP with arguments that do not exist, and the
+  server's own LLM handler had the wrong signature and return type (fleet BUG-119). `natural_query` and
+  `workflow` now work with any OpenAI-compatible endpoint. Tests in `tests/unit/test_agentic.py`.
+- The model now looks things up with the read-only tools instead of guessing. `workflow` can also create
+  playlists, and nothing else that changes the server.
+
+- The server used `app.state`, which FastMCP does not have: it logged "service initialization failed" at startup
+  although it was connected, and raised an error at every shutdown.
+
+### Changed
+- `jellyfin_agentic(operation="batch")` returns `NOT_IMPLEMENTED`. It reported success without doing anything.
+- New dependency: `fastmcp[openai]`.
+
 ## [Unreleased] - 2026-12-22
 
 ### Fixed

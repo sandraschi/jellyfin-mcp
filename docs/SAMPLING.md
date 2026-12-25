@@ -18,7 +18,7 @@ Supports any OpenAI-compatible endpoint: Ollama, LM Studio, vLLM, OpenAI, Groq, 
 
 ### jellyfin_agentic (workflow)
 
-Multi-step agentic workflows using FastMCP `sample_step` — the LLM plans steps and executes tools:
+The LLM works through a task with real tools. It gets the read-only tools plus `create_playlist`, so it cannot change or delete anything else. It stops after 15 steps. The model must support tool calling:
 
 ```python
 await jellyfin_agentic(
@@ -33,19 +33,15 @@ await jellyfin_agentic(
 
 ### jellyfin_agentic (natural_query)
 
-Single-turn natural language query — no tool execution:
+Answers a question about the library. The LLM looks things up with the read-only tools:
 
 ```python
-await jellyfin_agentic(operation="natural_query", query="What are the most popular movies in my library right now?")
+await jellyfin_agentic(operation="natural_query", prompt="What are the most popular movies in my library right now?")
 ```
 
 ### jellyfin_agentic (batch)
 
-Run a batch operation across items matching a description:
-
-```python
-await jellyfin_agentic(operation="batch", prompt="Refresh metadata for all movies released in 2023")
-```
+Not implemented. The call returns `error_code: "NOT_IMPLEMENTED"`.
 
 ## Webapp Chat
 

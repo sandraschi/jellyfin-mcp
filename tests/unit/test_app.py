@@ -10,8 +10,7 @@ async def test_lifespan_connects_and_clears_services(mock_config):
     from jellyfin_mcp.app import _jellyfin_lifespan
     from jellyfin_mcp.services.registry import get_registered_jellyfin_service
 
-    app = AsyncMock()
-    app.state = AsyncMock()
+    app = object()  # FastMCP offers no app.state; a mock would hide its use
 
     mock_service = AsyncMock()
     mock_service.is_initialized = True
@@ -31,8 +30,7 @@ async def test_lifespan_connects_and_clears_services(mock_config):
 async def test_lifespan_survives_connection_failure():
     from jellyfin_mcp.app import _jellyfin_lifespan
 
-    app = AsyncMock()
-    app.state = AsyncMock()
+    app = object()  # FastMCP offers no app.state; a mock would hide its use
 
     with patch("jellyfin_mcp.config.get_settings", side_effect=RuntimeError("config error")):
         async with _jellyfin_lifespan(app):

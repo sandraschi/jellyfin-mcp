@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastmcp import FastMCP
 from fastmcp.prompts import Message
 
-from .sampling import JellyfinSamplingConfig, JellyfinSamplingHandler
+from .sampling import JellyfinSamplingConfig, make_sampling_handler
 
 if os.name == "nt":
     try:
@@ -73,7 +73,6 @@ async def _jellyfin_lifespan(app):
             )
             await service.connect()
             set_jellyfin_service(service)
-            app.state.jellyfin_service = service
         else:
             lifespan_logger.warning("JELLYFIN_API_KEY not set - Jellyfin service unavailable")
     except Exception as e:
@@ -86,19 +85,16 @@ async def _jellyfin_lifespan(app):
             ws_service = WebSocketService(base_url=settings.server_url, api_key=settings.api_key)
             await ws_service.start()
             set_ws_service(ws_service)
-            app.state.ws_service = ws_service
     except Exception as e:
         lifespan_logger.warning("WebSocket service initialization failed: %s", e)
 
     yield
 
     await clear_services()
-    app.state.jellyfin_service = None
-    app.state.ws_service = None
 
 
 _sampling_config = JellyfinSamplingConfig.from_env()
-_sampling_handler = JellyfinSamplingHandler(config=_sampling_config)
+_sampling_handler = make_sampling_handler(_sampling_config)
 _USE_CLIENT_SAMPLING = os.getenv("JELLYFIN_SAMPLING_USE_CLIENT_LLM", "").lower() in ("1", "true", "yes")
 
 mcp = FastMCP(
@@ -142,7 +138,7 @@ jellyfin_integration, jellyfin_agentic - 22 tools, 120+ operations.
 
 ## Sampling
 Default: OpenAI-compatible HTTP at JELLYFIN_SAMPLING_BASE_URL (e.g. Ollama http://127.0.0.1:11434/v1).
-jellyfin_agentic: sample_step loop with real tool execution.
+jellyfin_agentic: the model uses the read-only tools; workflow can also create playlists.
 """
 
 

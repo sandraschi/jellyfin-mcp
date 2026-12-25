@@ -2,8 +2,8 @@
 
 import os
 
-import httpx
-from fastmcp import Context
+from fastmcp.client.sampling.handlers.openai import OpenAISamplingHandler
+from openai import AsyncOpenAI
 
 
 class JellyfinSamplingConfig:
@@ -28,38 +28,12 @@ class JellyfinSamplingConfig:
         )
 
 
-class JellyfinSamplingHandler:
-    """OpenAI-compatible sampling handler for FastMCP 3.2."""
-
-    def __init__(self, config: JellyfinSamplingConfig):
-        self.config = config
-
-    async def __call__(self, context: Context, messages: list, tools: list | None = None) -> dict:
-        """Handle a sampling request."""
-        payload = {
-            "model": self.config.model,
-            "messages": [self._convert_message(m) for m in messages],
-        }
-        if tools:
-            payload["tools"] = tools
-
-        headers = {}
-        if self.config.api_key:
-            headers["Authorization"] = f"Bearer {self.config.api_key}"
-
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.post(
-                f"{self.config.base_url}/chat/completions",
-                json=payload,
-                headers=headers,
-            )
-            resp.raise_for_status()
-            return resp.json()
-
-    def _convert_message(self, msg) -> dict:
-        """Convert FastMCP message to OpenAI format."""
-        if hasattr(msg, "role") and hasattr(msg, "content"):
-            return {"role": msg.role, "content": msg.content}
-        if isinstance(msg, dict):
-            return msg
-        return {"role": "user", "content": str(msg)}
+def make_sampling_handler(config: JellyfinSamplingConfig) -> OpenAISamplingHandler:
+    """Return FastMCP's sampling handler for the configured OpenAI-compatible endpoint."""
+    client = AsyncOpenAI(
+        base_url=config.base_url,
+        api_key=config.api_key or "not-needed",  # local servers ignore it, the SDK insists on one
+        timeout=120.0,
+        max_retries=0,
+    )
+    return OpenAISamplingHandler(default_model=config.model, client=client)
