@@ -7,13 +7,16 @@ for pkg in ("fastmcp", "fastapi", "uvicorn", "pydantic", "starlette", "httpx"):
 
 a = Analysis(
     ["run_server.py"],
-    pathex=["src"],
+    pathex=["src", "webapp/backend"],
     binaries=[],
     
     datas=datas,
     hiddenimports=[
 
     "_datetime",
+        "app.main",
+        "uvicorn.protocols.websockets.websockets_impl",
+        "uvicorn.protocols.websockets.wsproto_impl",
         "uvicorn.logging",
         "uvicorn.loops",
         "uvicorn.loops.asyncio",

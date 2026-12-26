@@ -1,30 +1,33 @@
 """Settings management API endpoints."""
 
 import os
-from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 
+from ..paths import env_file
+
 router = APIRouter()
 
-_settings_file = Path(__file__).resolve().parent.parent.parent / ".env"
+SETTING_KEYS = (
+    "JELLYFIN_URL",
+    "JELLYFIN_SERVER_URL",
+    "JELLYFIN_API_KEY",
+    "JELLYFIN_TOKEN",
+    "JELLYFIN_WS_ENABLED",
+    "LLM_BASE_URL",
+    "LLM_API_KEY",
+    "LLM_PROVIDER",
+    "LLM_MODEL",
+    "RAG_CHUNK_SIZE",
+    "RAG_CHUNK_OVERLAP",
+)
 
 
 @router.get("/")
 async def get_settings():
     """Get current backend settings (redacted API keys)."""
-    keys = [
-        "JELLYFIN_URL",
-        "JELLYFIN_SERVER_URL",
-        "JELLYFIN_API_KEY",
-        "JELLYFIN_TOKEN",
-        "JELLYFIN_WS_ENABLED",
-        "LLM_BASE_URL",
-        "LLM_API_KEY",
-        "LLM_PROVIDER",
-    ]
     values = {}
-    for k in keys:
+    for k in SETTING_KEYS:
         v = os.getenv(k)
         if v:
             if "KEY" in k or "TOKEN" in k:
@@ -37,26 +40,29 @@ async def get_settings():
 @router.post("/")
 async def update_settings(data: dict):
     """Update backend settings (writes to .env file)."""
+    changes = {key.upper(): str(value).strip() for key, value in data.items()}
+    unknown = sorted(set(changes) - set(SETTING_KEYS))
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"Unknown settings: {', '.join(unknown)}")
+    if any("\n" in value or "\r" in value for value in changes.values()):
+        raise HTTPException(status_code=422, detail="A setting cannot contain a line break")
     try:
-        lines = []
-        if _settings_file.exists():
-            lines = _settings_file.read_text(encoding="utf-8").splitlines()
+        settings_file = env_file()
+        lines = settings_file.read_text(encoding="utf-8").splitlines() if settings_file.exists() else []
 
-        updated_keys = set()
-        for key, value in data.items():
-            key_upper = key.upper()
-            updated_keys.add(key_upper)
-            os.environ[key_upper] = str(value)
+        for key, value in changes.items():
+            os.environ[key] = value
             found = False
             for i, line in enumerate(lines):
-                if line.startswith(f"{key_upper}="):
-                    lines[i] = f"{key_upper}={value}"
+                if line.startswith(f"{key}="):
+                    lines[i] = f"{key}={value}"
                     found = True
                     break
             if not found:
-                lines.append(f"{key_upper}={value}")
+                lines.append(f"{key}={value}")
 
-        _settings_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        return {"success": True, "message": "Settings saved", "data": {"updated": list(updated_keys)}}
+        settings_file.parent.mkdir(parents=True, exist_ok=True)
+        settings_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return {"success": True, "message": "Settings saved", "data": {"updated": list(changes)}}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

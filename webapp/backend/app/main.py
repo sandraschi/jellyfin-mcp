@@ -4,11 +4,12 @@ import asyncio
 import logging
 import logging.handlers
 import sys
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.routing import Route
 
 from .api import (
     help_api,
@@ -28,6 +29,8 @@ from .api import (
     ws,
 )
 from .config import settings as app_settings
+from .paths import data_dir
+from .request_log import REQUEST_LOG_PATH, RequestLogMiddleware, new_request_log
 
 # 1. Path & Logging setup
 _current_file = Path(__file__).resolve()
@@ -46,7 +49,7 @@ if src_path.exists():
     if src_str not in sys.path:
         sys.path.insert(0, src_str)
 
-_log_dir = project_root / "logs"
+_log_dir = data_dir() / "logs"
 _log_dir.mkdir(parents=True, exist_ok=True)
 _log_file = _log_dir / "webapp.log"
 
@@ -79,9 +82,11 @@ logger = logging.getLogger(__name__)
 # 2. Lazy FastMCP mount
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-
-    asyncio.create_task(_lazy_mount_mcp())
+    mcp_task = asyncio.create_task(_lazy_mount_mcp())
     yield
+    mcp_task.cancel()
+    with suppress(asyncio.CancelledError):
+        await mcp_task
 
 
 app = FastAPI(
@@ -95,18 +100,24 @@ app = FastAPI(
 _mcp_loaded = False
 
 
-async def _lazy_mount_mcp():
-    try:
-        from jellyfin_mcp.app import http_app
+def _load_mcp():
+    import jellyfin_mcp.server  # noqa: F401  registers the tools
+    from jellyfin_mcp.app import http_app
 
-        mcp_app = http_app()
-        if mcp_app:
-            app.mount("/mcp", mcp_app)
-            global _mcp_loaded
+    return http_app()
+
+
+async def _lazy_mount_mcp():
+    """Serve MCP at /mcp once its slow imports are done, until the server stops."""
+    global _mcp_loaded
+    try:
+        mcp_app = await asyncio.to_thread(_load_mcp)
+        # Its lifespan starts the MCP session manager and connects to Jellyfin.
+        async with mcp_app.router.lifespan_context(mcp_app):
+            app.router.routes.append(Route("/mcp", endpoint=mcp_app))
             _mcp_loaded = True
             logger.info("FastMCP mounted at /mcp (lazy-loaded)")
-        else:
-            logger.error("FastMCP http_app() returned None")
+            await asyncio.Event().wait()
     except Exception as e:
         logger.error("Could not mount FastMCP HTTP app: %s", e, exc_info=True)
 
@@ -118,6 +129,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+_request_entries, _request_counter = new_request_log()
+app.add_middleware(RequestLogMiddleware, entries=_request_entries, counter=_request_counter)
 
 # 3. Route Registration
 app.include_router(images.router, prefix="/api/image", tags=["images"])
@@ -150,6 +164,12 @@ async def root():
 @app.get("/health")
 async def health():
     return {"status": "healthy"}
+
+
+@app.get(REQUEST_LOG_PATH)
+async def request_log():
+    """Requests answered so far (method, path, status); used by the installer test."""
+    return {"count": _request_counter[0], "requests": list(_request_entries)}
 
 
 @app.get("/mcp/status")

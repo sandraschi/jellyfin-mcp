@@ -22,6 +22,8 @@ def _get_jellyfin_config():
 
 def get_client() -> httpx.AsyncClient:
     url, api_key = _get_jellyfin_config()
+    if not api_key:
+        raise RuntimeError("Jellyfin is not set up yet. Enter the server address and an API key in Settings.")
     headers = {"X-Emby-Token": api_key, "Accept": "application/json"}
     return httpx.AsyncClient(base_url=url, headers=headers, timeout=30, follow_redirects=True)
 
