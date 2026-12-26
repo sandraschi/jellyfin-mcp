@@ -10,19 +10,15 @@ Write-Host "=== jellyfin-mcp sidecar build ===" -ForegroundColor Cyan
 
 Push-Location $Root
 try {
-    $pi = uv run pyinstaller --version 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "-> Installing PyInstaller..." -ForegroundColor Yellow
-        uv pip install pyinstaller
-    } else {
-        Write-Host "-> PyInstaller: $pi" -ForegroundColor Gray
-    }
+    # Project venv, not `uv run pyinstaller`: that can pick the global tool.
+    $pyiExe = "$Root\.venv\Scripts\pyinstaller.exe"
+    if (-not (Test-Path $pyiExe)) { throw "No $pyiExe - run: uv sync" }
 
     Remove-Item -Recurse -Force "$Root\build\jellyfin-mcp-backend" -ErrorAction SilentlyContinue
     Remove-Item -Force "$Root\dist\jellyfin-mcp-backend.exe" -ErrorAction SilentlyContinue
 
     Write-Host "-> Running PyInstaller..." -ForegroundColor Yellow
-    uv run pyinstaller jellyfin-mcp-backend.spec --clean --noconfirm
+    & $pyiExe jellyfin-mcp-backend.spec --clean --noconfirm
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed (exit $LASTEXITCODE)" }
 
     $triple = "x86_64-pc-windows-msvc"
