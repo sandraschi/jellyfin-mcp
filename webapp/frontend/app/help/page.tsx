@@ -1,6 +1,6 @@
 'use client';
 
-import { HelpCircle, BookOpen, Terminal, MessageSquare, Zap, ExternalLink } from 'lucide-react';
+import { BookOpen, ExternalLink, HelpCircle, MessageSquare, Terminal, Zap } from 'lucide-react';
 
 const tools = [
   {
@@ -73,7 +73,9 @@ export default function HelpPage() {
     <div className="space-y-8">
       <div>
         <h2 className="text-2xl font-bold tracking-tight text-white">Help &amp; Reference</h2>
-        <p className="mt-1 text-sm text-[#777790]">Documentation and tool reference for jellyfin-mcp</p>
+        <p className="mt-1 text-sm text-[#777790]">
+          Documentation and tool reference for jellyfin-mcp
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -111,7 +113,10 @@ export default function HelpPage() {
               { label: 'Jellyfin Documentation', url: 'https://jellyfin.org/docs' },
               { label: 'Jellyfin API Reference', url: 'https://api.jellyfin.org' },
               { label: 'MCP Protocol Spec', url: 'https://modelcontextprotocol.io' },
-              { label: 'jellyfin-mcp GitHub', url: 'https://github.com/SandraSchipal/jellyfin-mcp' },
+              {
+                label: 'jellyfin-mcp GitHub',
+                url: 'https://github.com/SandraSchipal/jellyfin-mcp',
+              },
             ].map((link) => (
               <a
                 key={link.url}

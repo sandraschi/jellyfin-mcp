@@ -1,3 +1,4 @@
+import { placeholderKeys } from '@/utils/placeholder';
 export function OverviewSkeleton() {
   return (
     <div className="animate-pulse space-y-8">
@@ -9,8 +10,8 @@ export function OverviewSkeleton() {
         <div className="h-6 w-24 rounded-full bg-jellyfin-surface-light" />
       </div>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className="card">
+        {placeholderKeys(4).map((key) => (
+          <div key={key} className="card">
             <div className="flex items-center justify-between">
               <div className="h-3 w-16 rounded bg-jellyfin-surface-light" />
               <div className="h-8 w-8 rounded-lg bg-jellyfin-surface-light" />
@@ -23,8 +24,8 @@ export function OverviewSkeleton() {
         <div className="card xl:col-span-2">
           <div className="mb-4 h-4 w-32 rounded bg-jellyfin-surface-light" />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="rounded-lg bg-jellyfin-darker/50 p-4">
+            {placeholderKeys(4).map((key) => (
+              <div key={key} className="rounded-lg bg-jellyfin-darker/50 p-4">
                 <div className="mb-2 h-4 w-24 rounded bg-jellyfin-surface-light" />
                 <div className="h-6 w-12 rounded bg-jellyfin-surface-light" />
               </div>
@@ -34,8 +35,11 @@ export function OverviewSkeleton() {
         <div className="card">
           <div className="mb-4 h-4 w-28 rounded bg-jellyfin-surface-light" />
           <div className="space-y-3">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="flex items-center gap-3 rounded-lg bg-jellyfin-darker/50 p-3">
+            {placeholderKeys(5).map((key) => (
+              <div
+                key={key}
+                className="flex items-center gap-3 rounded-lg bg-jellyfin-darker/50 p-3"
+              >
                 <div className="h-8 w-8 rounded-lg bg-jellyfin-surface-light" />
                 <div className="flex-1 space-y-1">
                   <div className="h-3 w-32 rounded bg-jellyfin-surface-light" />

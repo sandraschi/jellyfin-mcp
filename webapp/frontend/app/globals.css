@@ -3,19 +3,19 @@
 @tailwind utilities;
 
 :root {
-  --jf-purple: #AA5CC3;
-  --jf-purple-dark: #8B3FAF;
-  --jf-purple-light: #C48FD8;
-  --jf-blue: #00A4DC;
-  --jf-blue-dark: #0089B8;
-  --jf-blue-light: #33C0E8;
+  --jf-purple: #aa5cc3;
+  --jf-purple-dark: #8b3faf;
+  --jf-purple-light: #c48fd8;
+  --jf-blue: #00a4dc;
+  --jf-blue-dark: #0089b8;
+  --jf-blue-light: #33c0e8;
   --jf-dark: #101020;
-  --jf-darker: #0A0A14;
-  --jf-surface: #1A1A2E;
+  --jf-darker: #0a0a14;
+  --jf-surface: #1a1a2e;
   --jf-surface-light: #252540;
   --jf-surface-lighter: #303050;
-  --jf-text: #E8E8F0;
-  --jf-text-muted: #8888A0;
+  --jf-text: #e8e8f0;
+  --jf-text-muted: #8888a0;
 }
 
 html {

@@ -1,8 +1,7 @@
-import { defineConfig } from '@playwright/test';
 import path from 'node:path';
+import { defineConfig } from '@playwright/test';
 
 const frontendDir = __dirname;
-const projectRoot = path.resolve(frontendDir, '../..');
 
 export default defineConfig({
   testDir: './e2e',
@@ -21,8 +20,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command:
-        'powershell -NoProfile -ExecutionPolicy Bypass -File ..\\e2e-start-backend.ps1',
+      command: 'powershell -NoProfile -ExecutionPolicy Bypass -File ..\\e2e-start-backend.ps1',
       cwd: frontendDir,
       url: 'http://127.0.0.1:10934/health',
       reuseExistingServer: false,

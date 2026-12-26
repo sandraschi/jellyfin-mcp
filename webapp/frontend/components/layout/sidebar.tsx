@@ -1,23 +1,23 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { clsx } from 'clsx';
 import {
+  Activity,
+  Brain,
+  Film,
+  HelpCircle,
   Home,
   Library,
-  Film,
-  Search,
+  MessageSquare,
   Play,
   Puzzle,
+  Search,
+  Settings,
   Tv,
   Users,
-  Settings,
-  Brain,
-  MessageSquare,
-  HelpCircle,
-  Activity,
 } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 const navItems = [
   { href: '/', label: 'Overview', icon: Home },
@@ -55,8 +55,7 @@ export function Sidebar() {
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive =
-            pathname === item.href ||
-            (item.href !== '/' && pathname.startsWith(item.href));
+            pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
 
           return (
             <Link
@@ -72,7 +71,9 @@ export function Sidebar() {
               <Icon
                 className={clsx(
                   'h-4 w-4 transition-colors',
-                  isActive ? 'text-jellyfin-purple' : 'text-[#666680] group-hover:text-jellyfin-purple',
+                  isActive
+                    ? 'text-jellyfin-purple'
+                    : 'text-[#666680] group-hover:text-jellyfin-purple',
                 )}
               />
               <span className="flex-1">{item.label}</span>
