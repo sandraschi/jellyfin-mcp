@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { NAV_ITEMS, navigateViaSidebar, expectPageHeading, waitForAppReady } from './fixtures';
+import { expect, test } from '@playwright/test';
+import { NAV_ITEMS, expectPageHeading, navigateViaSidebar, waitForAppReady } from './fixtures';
 
 test.describe('Sidebar navigation', () => {
   test.beforeEach(async ({ page }) => {

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { waitForAppReady } from './fixtures';
 
 test.describe('Users page', () => {
@@ -23,7 +23,9 @@ test.describe('Users page', () => {
     const createBtn = page.getByRole('button', { name: /Add User|Create|New User/i });
     if (await createBtn.count()) {
       await createBtn.first().click();
-      await expect(page.getByPlaceholder(/username|name/i).or(page.locator('input[type="text"]').first())).toBeVisible();
+      await expect(
+        page.getByPlaceholder(/username|name/i).or(page.locator('input[type="text"]').first()),
+      ).toBeVisible();
     }
   });
 });

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { waitForAppReady } from './fixtures';
 
 test.describe('Search page', () => {
@@ -18,7 +18,9 @@ test.describe('Search page', () => {
   test('executes search and shows results or empty state', async ({ page }) => {
     await page.getByPlaceholder('Search movies, series, music...').fill('dog');
     await page.getByRole('button', { name: 'Search' }).click();
-    await expect(page.getByRole('button', { name: 'Searching...' })).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Searching...' })).toBeHidden({
+      timeout: 15_000,
+    });
     await page.waitForTimeout(1000);
     const hasResults = await page.locator('.card.glass-hover, .card.flex').count();
     const hasEmpty = await page.getByText('No results found').count();
