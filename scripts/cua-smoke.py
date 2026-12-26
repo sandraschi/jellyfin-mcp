@@ -74,7 +74,7 @@ def load_config(path: str | None = None) -> dict:
     return {k: _expand(v) for k, v in cfg.items()}
 
 
-CUA_SMOKE_VERSION = 25  # bump when template changes; see docstring
+CUA_SMOKE_VERSION = 26  # bump when template changes; see docstring
 
 
 def _check_version():
