@@ -44,13 +44,13 @@ Jellyfin-exclusive. EPG grid (time slots × channels), current/upcoming programs
 List users, create accounts, edit permissions and policies, view active sessions, watch history.
 
 ### Settings (`/settings`)
-Jellyfin URL and API key, LLM config (base URL, model, API key), RAG index path. Settings persist to `.env`.
+Jellyfin URL and API key, LLM config (base URL, model, API key), RAG index path. Settings persist to `.env` in the repo root; the installed app uses `%LOCALAPPDATA%\ai.fleet.jellyfin-mcp\.env`.
 
 ### RAG Search (`/rag`)
 Semantic search over indexed media metadata. "Sync metadata" button to index, search input for natural-language queries, results with relevance scores.
 
 ### AI Chat (`/chat`)
-LLM-powered natural language interface. Select model, ask questions about your library, get recommendations. Uses JELLYFIN_SAMPLING_BASE_URL for LLM.
+LLM-powered natural language interface. Select model, ask questions about your library, get recommendations. Uses `LLM_BASE_URL` (default: Ollama on port 11434) for LLM.
 
 ### Help (`/help`)
 Full tool catalog with operation lists, quickstart walkthrough, FAQ.

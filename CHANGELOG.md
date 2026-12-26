@@ -1,7 +1,24 @@
 
-## [Unreleased] - 2026-12-26
+## [0.1.1] - 2026-12-26
+
+### Added
+- REST: `GET /api/v1/request-log` (method, path and status of the last 200 requests), used by the installer test.
+- Claude Desktop bundle: asks for the Jellyfin address and API key. Before, there was no way to enter them.
+- `INSTALL.md`.
 
 ### Fixed
+- The installed app could not show anything: its backend had none of the routes the window calls. It now contains the
+  web backend.
+- Settings can be saved. The page sent a request the backend does not have and used other field names; the file it
+  would have written was never read again. The installed app keeps them in
+  `%LOCALAPPDATA%\ai.fleet.jellyfin-mcp\.env`.
+- The settings route accepts only the known setting names. It took any name and set it as environment variable.
+- AI Chat and creating a user call routes that exist, and the chat offers the models of the LLM server.
+- RAG Search shows its results and the sync state.
+- `/mcp` of the web backend works and has the tools. It was at the wrong path, not started, and without tools.
+- Without an API key, pages say what to do instead of "Failed to load".
+- The installed app has its own port, 11334, and opens no terminal window. It used the developer port 10934.
+- API keys are not filled into the settings form in shortened form, which would have replaced the real key on save.
 - Closing the desktop app left its backend server running, and the next start used that old server, also after
   an update (fleet BUG-136). The app now stops the whole backend on exit, and at startup removes a server that an
   earlier run left behind. Dev servers and services on the port are not touched.
@@ -20,12 +37,12 @@
 - `jellyfin_agentic(operation="batch")` returns `NOT_IMPLEMENTED`. It reported success without doing anything.
 - New dependency: `fastmcp[openai]`.
 
-## [Unreleased] - 2026-12-22
+## Changes from 2026-12-22 (part of 0.1.1)
 
 ### Fixed
 - `jellyfin_media`, `jellyfin_server`, `jellyfin_streaming` and `jellyfin_rag` were flagged read-only although they can delete, restart, stop sessions or purge the index. They are now flagged destructive, so MCP clients ask first. Regression test in `tests/unit/test_tool_annotations.py`.
 
-## [Unreleased] — 2026-06-14
+## Changes from 2026-06-14 (part of 0.1.1)
 
 ### Added
 - Tauri CORS: 	auri://localhost, http://tauri.localhost, https://tauri.localhost in CORS origins
@@ -40,7 +57,7 @@
 - CORS: allow_origins=["*"] → explicit origins list for Tauri webview compatibility
 # Changelog — jellyfin-mcp
 
-## Unreleased (2026-10-10 assfix)
+## Changes from 2026-10-10 (part of 0.1.1)
 - Security: transport.py CORS wildcard replaced with explicit origins + unconditional regex (was allow_origins ["*"]).
 - Packaging: mcpb/manifest.json ${PWD} replaced with ${__dirname} (Desktop does not expand PWD).
 - Lint: removed S110/S112 from ruff ignore; fixed 4 silent except-pass into logger.debug (rag x2, transport probe, ws listener).
@@ -49,7 +66,7 @@
 - Docs: docs/ONBOARDING.md (Jellyfin URL+key flow). Reports: docs/assess-reports/2026-10-10.md.
 - Hygiene: .gitignore covers reports/*.mcpb/*.bak; old justfile/scripts .bak staged for removal.
 
-## 0.1.1 (2026-05-22)
+## Changes from 2026-05-22 (part of 0.1.1)
 
 - Complete Tauri 2.0 stack: PyInstaller one-file sidecar, build-sidecar.ps1, icon generator
 - Next.js static export for Tauri; client-side dashboard pages; `API_BASE` for production

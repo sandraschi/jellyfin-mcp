@@ -16,10 +16,10 @@ jellyfin-mcp ships with a Tauri 2.0 native wrapper — a 15 MB installer that bu
 
 ```powershell
 # One command — builds frontend, compiles Python to .exe, bundles installer
-just build-native
+just build-native   # same as: just tauri-build
 
 # Installer lands at:
-# native/target/release/bundle/nsis/Jellyfin MCP_0.1.0_x64-setup.exe
+# dist/jellyfin-mcp-<version>-setup.exe
 ```
 
 ## What the Installer Contains
@@ -48,8 +48,8 @@ Jellyfin Server (local or remote, port 8096)
 ## Sidecar Lifecycle
 
 - Tauri spawns the Python backend as a sidecar process on app start
-- Backend runs on localhost:10934
-- WebView loads webapp on localhost:10935 (or bundled build)
+- Backend runs on 127.0.0.1:11334 (dev server: 10934)
+- WebView loads the bundled webapp (dev: localhost:10935)
 - On app exit, sidecar is killed cleanly
 
 ## Dev Mode
@@ -57,6 +57,12 @@ Jellyfin Server (local or remote, port 8096)
 ```powershell
 # Debug build (no PyInstaller, uses dev server)
 just build-native-debug
+
+# Shell against the dev servers
+just tauri-dev
+
+# Only the Python backend exe
+just tauri-sidecar
 ```
 
 Opens with DevTools. Frontend loads from Next.js dev server at `http://localhost:10935`.

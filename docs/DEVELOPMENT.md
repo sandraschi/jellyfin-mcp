@@ -16,7 +16,27 @@ cd ../..
 
 # Pre-commit hooks
 pre-commit install
+
+# Configure
+cp .env.example .env
+# Edit .env with your Jellyfin URL and API key
+
+# Start MCP server (STDIO for Claude Desktop)
+uv run jellyfin-mcp
+
+# Or start the webapp (backend 10934 + frontend 10935)
+just webapp
 ```
+
+## Build the release files
+
+```powershell
+just build-native   # native\build.ps1 -> dist\jellyfin-mcp-<version>-setup.exe
+just mcpb-pack      # dist\jellyfin-mcp-v<version>.mcpb (needs mcp-central-docs next to this repo)
+just cua-nsis-test  # installs, clicks through and removes the installer that was just built
+```
+
+The installed app uses port **11334**, defined once in `native/src/backend.rs` (`BACKEND_PORT`).
 
 ## Justfile
 
