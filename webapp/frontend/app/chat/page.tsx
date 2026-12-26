@@ -1,27 +1,21 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
-import {
-  MessageSquare,
-  Send,
-  User,
-  Bot,
-  Loader2,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
-import { fetchChatHistory, sendChatMessage } from '@/utils/api';
+import { errorText, fetchChatModels, sendChatMessage } from '@/utils/api';
+import { Bot, Loader2, MessageSquare, Send, Sparkles, Trash2, User } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 interface Message {
+  id: number;
   role: 'user' | 'assistant';
   content: string;
   timestamp?: string;
 }
 
+/** Shown until the provider's own model list has loaded. */
 const MODELS = [
-  { id: 'gpt-4o', label: 'GPT-4o', provider: 'OpenAI' },
-  { id: 'claude-opus-4', label: 'Claude Opus 4', provider: 'Anthropic' },
-  { id: 'llama3', label: 'Llama 3', provider: 'Local' },
+  { id: 'gpt-4o', label: 'GPT-4o' },
+  { id: 'claude-opus-4', label: 'Claude Opus 4' },
+  { id: 'llama3', label: 'Llama 3' },
 ];
 
 export default function ChatPage() {
@@ -29,26 +23,25 @@ export default function ChatPage() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [models, setModels] = useState(MODELS);
   const [model, setModel] = useState(MODELS[0].id);
   const [error, setError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const data = await fetchChatHistory();
-      setMessages((data as Message[]) || []);
-      setError(null);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load chat history');
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    fetchChatModels()
+      .then((found) => {
+        if (!Array.isArray(found) || found.length === 0) return;
+        setModels(found.map(({ id }) => ({ id, label: id })));
+        setModel(found[0].id);
+      })
+      .catch(() => {
+        // no provider reachable: sending a message shows the reason
+      })
+      .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll when a message is added
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -56,18 +49,17 @@ export default function ChatPage() {
   const handleSend = async () => {
     if (!input.trim() || sending) return;
 
-    const userMsg: Message = { role: 'user', content: input };
+    const userMsg: Message = { id: Date.now(), role: 'user', content: input };
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
     setSending(true);
     setError(null);
 
     try {
-      const data = await sendChatMessage(input, model);
-      const reply = (data as any).response || (data as any).content || 'No response';
-      setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
-    } catch (err: any) {
-      setError(err.message || 'Failed to send message');
+      const reply = (await sendChatMessage([...messages, userMsg], model)) || 'No response';
+      setMessages((prev) => [...prev, { id: Date.now(), role: 'assistant', content: reply }]);
+    } catch (err) {
+      setError(errorText(err, 'Failed to send message'));
     } finally {
       setSending(false);
     }
@@ -86,13 +78,14 @@ export default function ChatPage() {
             onChange={(e) => setModel(e.target.value)}
             className="rounded-lg border border-[#ffffff10] bg-jellyfin-surface px-3 py-2 text-xs text-white"
           >
-            {MODELS.map((m) => (
+            {models.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}
               </option>
             ))}
           </select>
           <button
+            type="button"
             onClick={() => setMessages([])}
             className="btn-secondary inline-flex items-center gap-1.5 text-xs"
           >
@@ -120,19 +113,22 @@ export default function ChatPage() {
             </div>
             <h3 className="mt-4 text-lg font-semibold text-white">Jellyfin++ AI Assistant</h3>
             <p className="mt-2 max-w-md text-sm text-[#666680]">
-              Ask me anything about your media library. I can help you find movies, suggest
-              content, manage playback, and more.
+              Ask me anything about your media library. I can help you find movies, suggest content,
+              manage playback, and more.
             </p>
             <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {[
                 'What horror movies do I have?',
                 'Suggest something like Interstellar',
-                'What\'s currently playing?',
+                "What's currently playing?",
                 'Show me recently added movies',
               ].map((suggestion) => (
                 <button
+                  type="button"
                   key={suggestion}
-                  onClick={() => { setInput(suggestion); }}
+                  onClick={() => {
+                    setInput(suggestion);
+                  }}
                   className="rounded-lg border border-[#ffffff10] bg-jellyfin-surface px-4 py-2.5 text-left text-xs text-[#999] transition-colors hover:border-jellyfin-purple/30 hover:text-white"
                 >
                   {suggestion}
@@ -142,9 +138,9 @@ export default function ChatPage() {
           </div>
         ) : (
           <div className="space-y-4 pb-4">
-            {messages.map((msg, i) => (
+            {messages.map((msg) => (
               <div
-                key={i}
+                key={`${msg.role}-${msg.id}`}
                 className={`flex gap-3 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 {msg.role === 'assistant' && (
@@ -199,15 +195,12 @@ export default function ChatPage() {
             disabled={sending}
           />
           <button
+            type="button"
             onClick={handleSend}
             disabled={!input.trim() || sending}
             className="btn-primary inline-flex items-center gap-2 rounded-xl px-5"
           >
-            {sending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4" />
-            )}
+            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </button>
         </div>
       </div>

@@ -1,17 +1,18 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { errorText, fetchRagStatus, searchRag, syncRag } from '@/utils/api';
+import { placeholderKeys } from '@/utils/placeholder';
 import {
+  BarChart3,
   Brain,
-  Search,
-  RefreshCw,
   Database,
   FileText,
   Loader2,
+  RefreshCw,
+  Search,
   Sparkles,
-  BarChart3,
 } from 'lucide-react';
-import { fetchRagStatus, syncRag, searchRag } from '@/utils/api';
+import { useCallback, useEffect, useState } from 'react';
 
 interface RagStatus {
   status: string;
@@ -19,24 +20,36 @@ interface RagStatus {
   lastSync?: string;
 }
 
+interface RagResult {
+  id?: string;
+  title?: string;
+  Name?: string;
+  content?: string;
+  text?: string;
+  description?: string;
+  score?: number;
+  metadata?: { score?: number };
+}
+
 export default function RagPage() {
   const [status, setStatus] = useState<RagStatus | null>(null);
-  const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<RagResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
       const data = await fetchRagStatus();
-      setStatus(data as RagStatus);
+      setStatus({
+        status: data.synced ? 'synced' : 'not synced',
+        documentCount: data.item_count,
+        lastSync: data.last_sync ?? undefined,
+      });
       setError(null);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load RAG status');
-    } finally {
-      setLoading(false);
+    } catch (err) {
+      setError(errorText(err, 'Failed to load RAG status'));
     }
   }, []);
 
@@ -49,8 +62,8 @@ export default function RagPage() {
     try {
       await syncRag();
       await load();
-    } catch (err: any) {
-      setError(err.message || 'Sync failed');
+    } catch (err) {
+      setError(errorText(err, 'Sync failed'));
     } finally {
       setSyncing(false);
     }
@@ -62,10 +75,9 @@ export default function RagPage() {
     setError(null);
     try {
       const data = await searchRag(query);
-      const d = data as any;
-      setResults(d.results || d || []);
-    } catch (err: any) {
-      setError(err.message || 'RAG search failed');
+      setResults(data.SearchHints ?? []);
+    } catch (err) {
+      setError(errorText(err, 'RAG search failed'));
     } finally {
       setSearching(false);
     }
@@ -79,6 +91,7 @@ export default function RagPage() {
           <p className="mt-1 text-sm text-[#777790]">Semantic search across your media library</p>
         </div>
         <button
+          type="button"
           onClick={handleSync}
           disabled={syncing}
           className="btn-primary inline-flex items-center gap-2 text-sm"
@@ -116,7 +129,9 @@ export default function RagPage() {
               <BarChart3 className="h-5 w-5 text-green-400" />
             </div>
             <div>
-              <p className="text-lg font-semibold text-white capitalize">{status?.status || 'Unknown'}</p>
+              <p className="text-lg font-semibold text-white capitalize">
+                {status?.status || 'Unknown'}
+              </p>
               <p className="text-xs text-[#666680]">Status</p>
             </div>
           </div>
@@ -127,9 +142,7 @@ export default function RagPage() {
               <FileText className="h-5 w-5 text-jellyfin-blue" />
             </div>
             <div>
-              <p className="text-sm font-medium text-white">
-                {status?.lastSync || 'Never'}
-              </p>
+              <p className="text-sm font-medium text-white">{status?.lastSync || 'Never'}</p>
               <p className="text-xs text-[#666680]">Last Sync</p>
             </div>
           </div>
@@ -151,6 +164,7 @@ export default function RagPage() {
             className="input-field flex-1"
           />
           <button
+            type="button"
             onClick={handleSearch}
             disabled={searching || !query.trim()}
             className="btn-primary inline-flex items-center gap-2"
@@ -171,7 +185,7 @@ export default function RagPage() {
             <Sparkles className="h-4 w-4 text-jellyfin-purple" />
             {results.length} result{results.length !== 1 ? 's' : ''}
           </div>
-          {results.map((result: any, i: number) => (
+          {results.map((result, i) => (
             <div key={result.id || i} className="card flex gap-4">
               <div className="flex-shrink-0">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-jellyfin-purple/15">
@@ -179,7 +193,9 @@ export default function RagPage() {
                 </div>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-white">{result.title || result.Name || `Result ${i + 1}`}</p>
+                <p className="text-sm font-medium text-white">
+                  {result.title || result.Name || `Result ${i + 1}`}
+                </p>
                 <p className="mt-1 text-xs text-[#777790] line-clamp-3">
                   {result.content || result.text || result.description || ''}
                 </p>
@@ -188,11 +204,13 @@ export default function RagPage() {
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-jellyfin-surface-lighter">
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-jellyfin-purple to-jellyfin-blue"
-                        style={{ width: `${((result.score || result.metadata?.score) * 100).toFixed(0)}%` }}
+                        style={{
+                          width: `${((result.score || result.metadata?.score || 0) * 100).toFixed(0)}%`,
+                        }}
                       />
                     </div>
                     <span className="text-[11px] text-[#666680]">
-                      {((result.score || result.metadata?.score) * 100).toFixed(1)}%
+                      {((result.score || result.metadata?.score || 0) * 100).toFixed(1)}%
                     </span>
                   </div>
                 )}
@@ -204,8 +222,8 @@ export default function RagPage() {
 
       {searching && (
         <div className="animate-pulse space-y-3">
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="card">
+          {placeholderKeys(3).map((key) => (
+            <div key={key} className="card">
               <div className="flex gap-4">
                 <div className="h-10 w-10 rounded-lg bg-jellyfin-surface-light" />
                 <div className="flex-1 space-y-2">

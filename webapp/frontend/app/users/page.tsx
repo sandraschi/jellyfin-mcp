@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { Users, UserPlus, Trash2, Shield, User } from 'lucide-react';
-import { fetchUsers, createUser, deleteUser } from '@/utils/api';
+import { type JellyfinUser, createUser, deleteUser, errorText, fetchUsers } from '@/utils/api';
+import { placeholderKeys } from '@/utils/placeholder';
+import { Shield, Trash2, User, UserPlus, Users } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<JellyfinUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -15,10 +16,10 @@ export default function UsersPage() {
   const load = useCallback(async () => {
     try {
       const data = await fetchUsers();
-      setUsers(data as any[]);
+      setUsers(data);
       setError(null);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load users');
+    } catch (err) {
+      setError(errorText(err, 'Failed to load users'));
     } finally {
       setLoading(false);
     }
@@ -36,8 +37,8 @@ export default function UsersPage() {
       setNewUser({ name: '', password: '' });
       setShowCreate(false);
       load();
-    } catch (err: any) {
-      setError(err.message || 'Failed to create user');
+    } catch (err) {
+      setError(errorText(err, 'Failed to create user'));
     } finally {
       setCreating(false);
     }
@@ -47,8 +48,8 @@ export default function UsersPage() {
     try {
       await deleteUser(userId);
       load();
-    } catch (err: any) {
-      setError(err.message || 'Failed to delete user');
+    } catch (err) {
+      setError(errorText(err, 'Failed to delete user'));
     }
   };
 
@@ -60,6 +61,7 @@ export default function UsersPage() {
           <p className="mt-1 text-sm text-[#777790]">{users.length} users</p>
         </div>
         <button
+          type="button"
           onClick={() => setShowCreate(!showCreate)}
           className="btn-primary inline-flex items-center gap-2 text-sm"
         >
@@ -93,6 +95,7 @@ export default function UsersPage() {
               className="input-field flex-1"
             />
             <button
+              type="button"
               onClick={handleCreate}
               disabled={creating || !newUser.name}
               className="btn-primary"
@@ -105,8 +108,8 @@ export default function UsersPage() {
 
       {loading && (
         <div className="animate-pulse space-y-3">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="card">
+          {placeholderKeys(4).map((key) => (
+            <div key={key} className="card">
               <div className="flex items-center gap-4">
                 <div className="h-10 w-10 rounded-lg bg-jellyfin-surface-light" />
                 <div className="space-y-2">
@@ -121,7 +124,7 @@ export default function UsersPage() {
 
       {!loading && (
         <div className="space-y-3">
-          {users.map((user: any) => (
+          {users.map((user) => (
             <div key={user.Id || user.Name} className="card flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-jellyfin-purple/15">
@@ -132,13 +135,12 @@ export default function UsersPage() {
                   <div className="flex items-center gap-2 text-xs text-[#666680]">
                     <Shield className="h-3 w-3" />
                     {user.Policy?.IsAdministrator ? 'Admin' : 'User'}
-                    {user.LastActivityDate && (
-                      <span>· Last active: {user.LastActivityDate}</span>
-                    )}
+                    {user.LastActivityDate && <span>· Last active: {user.LastActivityDate}</span>}
                   </div>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => handleDelete(user.Id)}
                 className="rounded-lg p-2 text-[#555570] transition-colors hover:bg-red-500/10 hover:text-red-400"
               >

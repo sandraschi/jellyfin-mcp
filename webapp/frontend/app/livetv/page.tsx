@@ -1,13 +1,20 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { Tv, Clock, Radio, Disc, Calendar, Signal } from 'lucide-react';
-import { fetchLiveTvChannels, fetchEpgGuide, fetchRecordings } from '@/utils/api';
+import {
+  type LiveTvItem,
+  errorText,
+  fetchEpgGuide,
+  fetchLiveTvChannels,
+  fetchRecordings,
+} from '@/utils/api';
+import { placeholderKeys } from '@/utils/placeholder';
+import { Calendar, Clock, Disc, Radio, Signal, Tv } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 
 export default function LiveTvPage() {
-  const [channels, setChannels] = useState<any[]>([]);
-  const [epg, setEpg] = useState<any[]>([]);
-  const [recordings, setRecordings] = useState<any[]>([]);
+  const [channels, setChannels] = useState<LiveTvItem[]>([]);
+  const [epg, setEpg] = useState<LiveTvItem[]>([]);
+  const [recordings, setRecordings] = useState<LiveTvItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'channels' | 'epg' | 'recordings'>('channels');
@@ -19,12 +26,12 @@ export default function LiveTvPage() {
         fetchEpgGuide(),
         fetchRecordings(),
       ]);
-      setChannels(ch as any[]);
-      setEpg(ep as any[]);
-      setRecordings(rec as any[]);
+      setChannels(ch);
+      setEpg(ep);
+      setRecordings(rec);
       setError(null);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load Live TV data');
+    } catch (err) {
+      setError(errorText(err, 'Failed to load Live TV data'));
     } finally {
       setLoading(false);
     }
@@ -50,15 +57,30 @@ export default function LiveTvPage() {
       )}
 
       <div className="flex items-center gap-1 rounded-lg border border-[#ffffff10] bg-jellyfin-surface p-1">
-        <TabButton active={tab === 'channels'} onClick={() => setTab('channels')} icon={Radio} label={`Channels (${channels.length})`} />
-        <TabButton active={tab === 'epg'} onClick={() => setTab('epg')} icon={Clock} label={`EPG Guide (${epg.length})`} />
-        <TabButton active={tab === 'recordings'} onClick={() => setTab('recordings')} icon={Disc} label={`Recordings (${recordings.length})`} />
+        <TabButton
+          active={tab === 'channels'}
+          onClick={() => setTab('channels')}
+          icon={Radio}
+          label={`Channels (${channels.length})`}
+        />
+        <TabButton
+          active={tab === 'epg'}
+          onClick={() => setTab('epg')}
+          icon={Clock}
+          label={`EPG Guide (${epg.length})`}
+        />
+        <TabButton
+          active={tab === 'recordings'}
+          onClick={() => setTab('recordings')}
+          icon={Disc}
+          label={`Recordings (${recordings.length})`}
+        />
       </div>
 
       {loading && (
         <div className="animate-pulse space-y-3">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="card">
+          {placeholderKeys(5).map((key) => (
+            <div key={key} className="card">
               <div className="h-5 w-48 rounded bg-jellyfin-surface-light" />
             </div>
           ))}
@@ -67,7 +89,7 @@ export default function LiveTvPage() {
 
       {tab === 'channels' && !loading && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {channels.map((ch: any) => (
+          {channels.map((ch) => (
             <div key={ch.Id || ch.Name} className="card flex items-center gap-4 p-4">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-jellyfin-purple/20 to-jellyfin-blue/20">
                 <Signal className="h-5 w-5 text-jellyfin-purple" />
@@ -82,7 +104,9 @@ export default function LiveTvPage() {
             <div className="card col-span-full flex flex-col items-center py-16">
               <Tv className="mb-3 h-10 w-10 text-[#444460]" />
               <p className="text-sm text-[#666680]">No channels configured</p>
-              <p className="mt-1 text-xs text-[#555570]">Set up a tuner in the Jellyfin dashboard</p>
+              <p className="mt-1 text-xs text-[#555570]">
+                Set up a tuner in the Jellyfin dashboard
+              </p>
             </div>
           )}
         </div>
@@ -91,7 +115,7 @@ export default function LiveTvPage() {
       {tab === 'epg' && !loading && (
         <div className="space-y-2">
           {epg.length > 0 ? (
-            epg.map((program: any, i: number) => (
+            epg.map((program, i) => (
               <div key={program.Id || i} className="card flex items-center gap-4 p-4">
                 <div className="flex-shrink-0 rounded-lg bg-jellyfin-surface-light p-2">
                   <Calendar className="h-4 w-4 text-jellyfin-purple" />
@@ -99,7 +123,8 @@ export default function LiveTvPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-white">{program.Name}</p>
                   <p className="text-xs text-[#666680]">
-                    {program.ChannelName}{program.StartTime ? ` · ${program.StartTime}` : ''}
+                    {program.ChannelName}
+                    {program.StartTime ? ` · ${program.StartTime}` : ''}
                   </p>
                 </div>
               </div>
@@ -115,7 +140,7 @@ export default function LiveTvPage() {
 
       {tab === 'recordings' && !loading && (
         <div className="space-y-3">
-          {recordings.map((rec: any) => (
+          {recordings.map((rec) => (
             <div key={rec.Id || rec.Name} className="card flex items-center gap-4 p-4">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-500/10">
                 <Disc className="h-5 w-5 text-red-400" />
@@ -153,6 +178,7 @@ function TabButton({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
         active

@@ -1,32 +1,34 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import {
-  Activity,
-  Server,
-  Library,
-  Film,
-  Tv,
-  Music,
-  Image,
-  Clock,
-  RefreshCw,
-  ScanLine,
-  Database,
-} from 'lucide-react';
-import {
-  fetchSystemInfo,
+  type LibraryItem,
+  type SystemInfo,
   fetchLibraries,
   fetchRecentActivity,
   fetchSessions,
-  runScan,
+  fetchSystemInfo,
   refreshMetadata,
+  runScan,
 } from '@/utils/api';
+import {
+  Activity,
+  Clock,
+  Database,
+  Film,
+  Image,
+  Library,
+  Music,
+  RefreshCw,
+  ScanLine,
+  Server,
+  Tv,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 export function OverviewDashboard() {
-  const [systemInfo, setSystemInfo] = useState<any>(null);
-  const [libraries, setLibraries] = useState<unknown[]>([]);
-  const [activity, setActivity] = useState<unknown[]>([]);
+  const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
+  const [libraries, setLibraries] = useState<LibraryItem[]>([]);
+  const [activity, setActivity] = useState<Awaited<ReturnType<typeof fetchRecentActivity>>>([]);
   const [sessions, setSessions] = useState<unknown[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [actionPending, setActionPending] = useState(false);
@@ -104,21 +106,11 @@ export function OverviewDashboard() {
       )}
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Libraries"
-          value={libraries.length}
-          icon={Library}
-          accent="purple"
-        />
-        <StatCard
-          label="Active Sessions"
-          value={sessions.length}
-          icon={Activity}
-          accent="green"
-        />
+        <StatCard label="Libraries" value={libraries.length} icon={Library} accent="purple" />
+        <StatCard label="Active Sessions" value={sessions.length} icon={Activity} accent="green" />
         <StatCard
           label="Total Items"
-          value={libraries.reduce((sum: number, l: any) => sum + (l.itemCount || 0), 0)}
+          value={libraries.reduce((sum, l) => sum + (l.itemCount || 0), 0)}
           icon={Database}
           accent="blue"
         />
@@ -138,7 +130,7 @@ export function OverviewDashboard() {
             Media Libraries
           </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {(libraries as any[]).map((lib: any) => (
+            {libraries.map((lib) => (
               <LibraryCard key={lib.id || lib.name} library={lib} />
             ))}
             {libraries.length === 0 && (
@@ -155,7 +147,7 @@ export function OverviewDashboard() {
             Recent Activity
           </h3>
           <div className="space-y-3">
-            {(activity as any[]).slice(0, 8).map((a: any, i: number) => (
+            {activity.slice(0, 8).map((a, i) => (
               <div
                 key={a.id || i}
                 className="flex items-center gap-3 rounded-lg border border-[#ffffff08] bg-jellyfin-darker/50 p-3"
@@ -224,7 +216,9 @@ function StatCard({
     <div className="card">
       <div className="flex items-center justify-between">
         <p className="text-xs font-medium uppercase tracking-wider text-[#666680]">{label}</p>
-        <div className={`flex h-8 w-8 items-center justify-center rounded-lg border ${accentColors[accent]}`}>
+        <div
+          className={`flex h-8 w-8 items-center justify-center rounded-lg border ${accentColors[accent]}`}
+        >
           <Icon className="h-4 w-4" />
         </div>
       </div>
@@ -235,7 +229,7 @@ function StatCard({
   );
 }
 
-function LibraryCard({ library }: { library: any }) {
+function LibraryCard({ library }: { library: LibraryItem }) {
   const typeStyles: Record<string, string> = {
     Movies: 'bg-jellyfin-purple/15 text-jellyfin-purple-light',
     Series: 'bg-jellyfin-blue/15 text-jellyfin-blue-light',
@@ -258,7 +252,9 @@ function LibraryCard({ library }: { library: any }) {
     <div className="rounded-lg border border-[#ffffff08] bg-jellyfin-darker/50 p-4 transition-colors hover:border-jellyfin-purple/20">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-white">{library.name}</p>
-        <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${style}`}>
+        <span
+          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${style}`}
+        >
           {typeIcons[library.type]}
           {library.type}
         </span>

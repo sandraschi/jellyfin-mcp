@@ -1,6 +1,8 @@
-/** Empty in dev (Next rewrites); direct backend URL in Tauri production build. */
+/** Empty in dev (Next rewrites). native/build.ps1 sets the installed app's backend address. */
 export const API_BASE =
-  process.env.NODE_ENV === 'development' ? '' : 'http://127.0.0.1:10934';
+  process.env.NODE_ENV === 'development'
+    ? ''
+    : (process.env.NEXT_PUBLIC_API_BASE ?? 'http://127.0.0.1:10934');
 
 const BASE = `${API_BASE}/api`;
 
@@ -9,6 +11,26 @@ interface LibraryItem {
   name: string;
   type: string;
   itemCount: number;
+  lastScanStatus?: string;
+}
+
+/** Channel, programme or recording; which fields are set depends on the kind. */
+interface LiveTvItem {
+  Id: string;
+  Name: string;
+  Number?: string;
+  ChannelName?: string;
+  StartTime?: string;
+  StartDate?: string;
+  Channel?: string;
+  Status?: string;
+}
+
+interface JellyfinUser {
+  Id: string;
+  Name: string;
+  LastActivityDate?: string;
+  Policy?: { IsAdministrator?: boolean };
 }
 
 interface MediaItem {
@@ -60,7 +82,14 @@ async function fetchAPI(path: string, options?: RequestInit) {
   const res = await fetch(`${BASE}${path}`, options);
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(text || `API error: ${res.status}`);
+    let message = text || `API error: ${res.status}`;
+    try {
+      const { detail } = JSON.parse(text);
+      if (typeof detail === 'string' && detail) message = detail;
+    } catch {
+      // not JSON: show the text as it is
+    }
+    throw new Error(message);
   }
   const json = await res.json();
   if (
@@ -73,6 +102,10 @@ async function fetchAPI(path: string, options?: RequestInit) {
     return json.data;
   }
   return json;
+}
+
+export function errorText(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
 }
 
 function asItemArray<T>(data: unknown): T[] {
@@ -150,23 +183,23 @@ export async function installPlugin(pluginId: string) {
 }
 
 export async function fetchLiveTvChannels() {
-  return asItemArray(await fetchAPI('/livetv/channels'));
+  return asItemArray<LiveTvItem>(await fetchAPI('/livetv/channels'));
 }
 
 export async function fetchEpgGuide() {
-  return asItemArray(await fetchAPI('/livetv/guide'));
+  return asItemArray<LiveTvItem>(await fetchAPI('/livetv/guide'));
 }
 
 export async function fetchRecordings() {
-  return asItemArray(await fetchAPI('/livetv/recordings'));
+  return asItemArray<LiveTvItem>(await fetchAPI('/livetv/recordings'));
 }
 
-export async function fetchUsers() {
+export async function fetchUsers(): Promise<JellyfinUser[]> {
   return fetchAPI('/users') || [];
 }
 
 export async function createUser(userData: Record<string, unknown>) {
-  return fetchAPI('/users', {
+  return fetchAPI('/users/create', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(userData),
@@ -185,15 +218,38 @@ export async function deleteUser(userId: string) {
   return fetchAPI(`/users/${userId}`, { method: 'DELETE' });
 }
 
-export async function fetchSettings() {
-  return fetchAPI('/settings') || {};
+/** Form field -> name in the backend's .env file. */
+const SETTING_NAMES: Record<string, string> = {
+  jellyfinUrl: 'JELLYFIN_URL',
+  apiKey: 'JELLYFIN_API_KEY',
+  llmProvider: 'LLM_PROVIDER',
+  llmApiKey: 'LLM_API_KEY',
+  llmModel: 'LLM_MODEL',
+  ragChunkSize: 'RAG_CHUNK_SIZE',
+  ragChunkOverlap: 'RAG_CHUNK_OVERLAP',
+};
+
+export async function fetchSettings(): Promise<Record<string, string>> {
+  const saved = (await fetchAPI('/settings/')) as Record<string, string>;
+  const form: Record<string, string> = {};
+  for (const [field, name] of Object.entries(SETTING_NAMES)) {
+    if (!saved[name]) continue;
+    // The backend sends keys shortened. Filling them in would save the short form as the key.
+    if (name.endsWith('_KEY')) form[`${field}Saved`] = 'yes';
+    else form[field] = saved[name];
+  }
+  return form;
 }
 
-export async function updateSettings(settings: Record<string, unknown>) {
-  return fetchAPI('/settings', {
-    method: 'PUT',
+export async function updateSettings(settings: Record<string, string>) {
+  const body: Record<string, string> = {};
+  for (const [field, name] of Object.entries(SETTING_NAMES)) {
+    if (settings[field]) body[name] = settings[field];
+  }
+  return fetchAPI('/settings/', {
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(settings),
+    body: JSON.stringify(body),
   });
 }
 
@@ -209,16 +265,23 @@ export async function searchRag(query: string) {
   return fetchAPI(`/rag/search?query=${encodeURIComponent(query)}`);
 }
 
-export async function fetchChatHistory() {
-  return fetchAPI('/chat/history') || [];
+export async function fetchChatModels(): Promise<{ id: string }[]> {
+  return fetchAPI('/llm/models');
 }
 
-export async function sendChatMessage(message: string, model?: string) {
-  return fetchAPI('/chat/message', {
+export async function sendChatMessage(
+  messages: { role: string; content: string }[],
+  model: string,
+): Promise<string> {
+  const data = await fetchAPI('/llm/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, model }),
+    body: JSON.stringify({
+      model,
+      messages: messages.map(({ role, content }) => ({ role, content })),
+    }),
   });
+  return data.message.content;
 }
 
 export async function fetchHelpTopics() {
@@ -240,4 +303,4 @@ export async function refreshMetadata() {
 }
 
 export { fetchAPI };
-export type { LibraryItem, MediaItem, Session, PluginInfo, SystemInfo };
+export type { JellyfinUser, LibraryItem, LiveTvItem, MediaItem, Session, PluginInfo, SystemInfo };
