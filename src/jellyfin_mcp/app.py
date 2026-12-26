@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastmcp import FastMCP
 from fastmcp.prompts import Message
 
+from . import __version__
 from .sampling import JellyfinSamplingConfig, make_sampling_handler
 
 if os.name == "nt":
@@ -99,6 +100,7 @@ _USE_CLIENT_SAMPLING = os.getenv("JELLYFIN_SAMPLING_USE_CLIENT_LLM", "").lower()
 
 mcp = FastMCP(
     "JellyfinMCP",
+    version=__version__,
     instructions=(
         "JellyfinMCP is a FastMCP 3.2+ server for Jellyfin Media Server - the open-source Plex alternative. "
         "Portmanteau tools include jellyfin_library, jellyfin_media, jellyfin_search, jellyfin_playback, "
