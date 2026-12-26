@@ -261,7 +261,7 @@ async def jellyfin_help(
                 "message": "jellyfin-mcp server status",
                 "data": {
                     "server": "jellyfin-mcp",
-                    "version": "0.1.0",
+                    "version": "0.1.1",
                     "transport": "stdio",
                     "tools_registered": len(_tools_catalog),
                 },
