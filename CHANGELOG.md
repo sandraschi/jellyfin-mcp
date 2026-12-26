@@ -2,6 +2,11 @@
 ## [Unreleased] - 2026-12-26
 
 ### Fixed
+- Closing the desktop app left its backend server running, and the next start used that old server, also after
+  an update (fleet BUG-136). The app now stops the whole backend on exit, and at startup removes a server that an
+  earlier run left behind. Dev servers and services on the port are not touched.
+- The desktop app reports when another program holds its port. It used to say "ready" and show the other server.
+- The desktop shell did not compile: `backend.rs` had missing imports.
 - `jellyfin_agentic` never reached a language model: it called FastMCP with arguments that do not exist, and the
   server's own LLM handler had the wrong signature and return type (fleet BUG-119). `natural_query` and
   `workflow` now work with any OpenAI-compatible endpoint. Tests in `tests/unit/test_agentic.py`.

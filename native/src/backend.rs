@@ -1,8 +1,12 @@
 use std::fs;
+use std::net::{SocketAddr, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::str::FromStr;
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, path::BaseDirectory};
+use std::thread;
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, Manager, path::BaseDirectory};
 
 pub struct BackendProcess(pub Mutex<Option<Child>>);
 
@@ -55,8 +59,69 @@ pub fn materialize_backend(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(clean)
 }
 
+/// Stops the backend with its whole process tree: the PyInstaller onefile exe is only a
+/// launcher, and killing it alone leaves the real server running (BUG-136).
+pub fn stop_managed_child(state: &BackendProcess) {
+    if let Some(mut child) = state.0.lock().unwrap().take() {
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // Before kill(): once the launcher is gone, /T cannot find the server through it.
+            let _ = Command::new("taskkill")
+                .args(["/F", "/T", "/PID", &child.id().to_string()])
+                .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
+/// Stops a backend that an earlier run of this app left behind: after a crash, or from a
+/// version that stopped only the launcher (BUG-136). Without this the app would use that old
+/// server, also after an update.
+///
+/// Only processes started from this app's own backend file whose parent has ended count as
+/// left behind. A dev server, a service or a second open window is not touched.
+fn stop_leftover_backend(backend_path: &std::path::Path) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const SCRIPT: &str = "$all = Get-CimInstance Win32_Process; \
+            $left = foreach ($p in $all) { \
+                if ($p.ExecutablePath -ne $env:LEFTOVER_EXE) { continue }; \
+                $parent = $all | Where-Object ProcessId -eq $p.ParentProcessId; \
+                if (-not $parent -or $parent.CreationDate -gt $p.CreationDate) { $p.ProcessId } \
+            }; \
+            foreach ($id in $left) { taskkill.exe /F /T /PID $id }; \
+            if ($left) { Start-Sleep -Milliseconds 500 }";
+        let exe = backend_path.to_string_lossy();
+        let _ = Command::new("powershell.exe")
+            .args(["-NoProfile", "-Command", SCRIPT])
+            .env("LEFTOVER_EXE", exe.strip_prefix(r"\\?\").unwrap_or(&exe))
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+}
+
 pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, String> {
+    stop_managed_child(state);
     let path = materialize_backend(&app)?;
+    stop_leftover_backend(&path);
+
+    let addr = SocketAddr::from_str("127.0.0.1:10934").unwrap();
+    // The check below only sees that something answers on the port, so another server
+    // there would pass for this app's backend.
+    if TcpStream::connect_timeout(&addr, Duration::from_millis(500)).is_ok() {
+        let msg = "Port 10934 is in use by another program".to_string();
+        log_line(&app, &msg);
+        return Err(msg);
+    }
+
     let mut cmd = Command::new(&path);
     cmd
         .args(["--http", "--port", "10934"])
@@ -66,7 +131,6 @@ pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, S
     let child = cmd.spawn().map_err(|e| format!("spawn failed: {e}"))?;
     state.0.lock().unwrap().replace(child);
 
-    let addr = SocketAddr::from_str("127.0.0.1:10934").unwrap();
     let app_health = app.clone();
     thread::spawn(move || {
         for attempt in 0..30 {
