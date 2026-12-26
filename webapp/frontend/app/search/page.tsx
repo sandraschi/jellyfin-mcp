@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
-import { Search, X, Film, Tv, Music, Image, BookOpen, Star } from 'lucide-react';
-import { fetchSearch } from '@/utils/api';
-import { jellyfinImageUrl, formatRuntime } from '@/utils/jellyfin-media';
+import { type MediaItem, errorText, fetchSearch } from '@/utils/api';
+import { formatRuntime, jellyfinImageUrl } from '@/utils/jellyfin-media';
+import { placeholderKeys } from '@/utils/placeholder';
+import { BookOpen, Film, Image, Music, Search, Star, Tv, X } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
 
 const typeFilters = [
   { label: 'All', value: '' },
@@ -17,31 +18,32 @@ const typeFilters = [
 export default function SearchPage() {
   const [query, setQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState('');
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleSearch = useCallback(async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!query.trim()) return;
+  const handleSearch = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!query.trim()) return;
 
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await fetchSearch(query);
-      const filtered = activeFilter
-        ? (data as any[]).filter((item) => item.Type === activeFilter)
-        : data;
-      setResults(filtered as any[]);
-      setSearched(true);
-    } catch (err: any) {
-      setError(err.message || 'Search failed');
-    } finally {
-      setLoading(false);
-    }
-  }, [query, activeFilter]);
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await fetchSearch(query);
+        const filtered = activeFilter ? data.filter((item) => item.Type === activeFilter) : data;
+        setResults(filtered);
+        setSearched(true);
+      } catch (err) {
+        setError(errorText(err, 'Search failed'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [query, activeFilter],
+  );
 
   return (
     <div className="space-y-8">
@@ -64,7 +66,11 @@ export default function SearchPage() {
           {query && (
             <button
               type="button"
-              onClick={() => { setQuery(''); setResults([]); setSearched(false); }}
+              onClick={() => {
+                setQuery('');
+                setResults([]);
+                setSearched(false);
+              }}
               className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-0.5 text-[#666680] hover:text-white"
             >
               <X className="h-4 w-4" />
@@ -79,6 +85,7 @@ export default function SearchPage() {
       <div className="flex items-center gap-2">
         {typeFilters.map((f) => (
           <button
+            type="button"
             key={f.value}
             onClick={() => setActiveFilter(f.value)}
             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
@@ -100,8 +107,8 @@ export default function SearchPage() {
 
       {loading && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="animate-pulse rounded-xl bg-jellyfin-surface p-4">
+          {placeholderKeys(6).map((key) => (
+            <div key={key} className="animate-pulse rounded-xl bg-jellyfin-surface p-4">
               <div className="flex gap-4">
                 <div className="h-20 w-14 rounded-lg bg-jellyfin-surface-light" />
                 <div className="flex-1 space-y-2">
@@ -124,7 +131,7 @@ export default function SearchPage() {
 
       {results.length > 0 && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {results.map((item: any) => (
+          {results.map((item) => (
             <SearchResultCard key={item.Id} item={item} />
           ))}
         </div>
@@ -133,14 +140,21 @@ export default function SearchPage() {
   );
 }
 
-function SearchResultCard({ item }: { item: any }) {
-  const imageUrl = item.Id ? jellyfinImageUrl(item.Id, 'Primary', 0, { width: 200, quality: 70 }) : null;
+function SearchResultCard({ item }: { item: MediaItem }) {
+  const imageUrl = item.Id
+    ? jellyfinImageUrl(item.Id, 'Primary', 0, { width: 200, quality: 70 })
+    : null;
 
   return (
     <div className="card glass-hover flex gap-4 p-4">
       <div className="h-20 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-jellyfin-surface-light">
         {imageUrl ? (
-          <img src={imageUrl} alt={item.Name} className="h-full w-full object-cover" loading="lazy" />
+          <img
+            src={imageUrl}
+            alt={item.Name}
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-jellyfin-purple/20 to-jellyfin-blue/20">
             <Film className="h-5 w-5 text-jellyfin-purple/40" />

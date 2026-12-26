@@ -1,18 +1,25 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
 import {
-  Puzzle,
+  errorText,
+  fetchPluginCatalog,
+  fetchPlugins,
+  installPlugin,
+  togglePlugin,
+} from '@/utils/api';
+import { placeholderKeys } from '@/utils/placeholder';
+import {
   Download,
+  Loader2,
+  Package,
+  Puzzle,
+  Search,
+  Tag,
   ToggleLeft,
   ToggleRight,
-  Search,
-  Package,
-  Tag,
-  Loader2,
   Wrench,
 } from 'lucide-react';
-import { fetchPlugins, fetchPluginCatalog, togglePlugin, installPlugin } from '@/utils/api';
+import { useCallback, useEffect, useState } from 'react';
 
 interface InstalledPlugin {
   Name: string;
@@ -52,15 +59,12 @@ export default function PluginsPage() {
 
   const load = useCallback(async () => {
     try {
-      const [inst, cat] = await Promise.all([
-        fetchPlugins(),
-        fetchPluginCatalog(),
-      ]);
+      const [inst, cat] = await Promise.all([fetchPlugins(), fetchPluginCatalog()]);
       setInstalled(inst as InstalledPlugin[]);
       setCatalog((cat as unknown as Record<string, unknown>[]).map(normalizeCatalogItem));
       setError(null);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load plugins');
+    } catch (err) {
+      setError(errorText(err, 'Failed to load plugins'));
     } finally {
       setLoading(false);
     }
@@ -120,6 +124,7 @@ export default function PluginsPage() {
 
       <div className="flex items-center gap-1 rounded-lg border border-[#ffffff10] bg-jellyfin-surface p-1">
         <button
+          type="button"
           onClick={() => setTab('installed')}
           className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
             tab === 'installed'
@@ -131,6 +136,7 @@ export default function PluginsPage() {
           Installed ({installed.length})
         </button>
         <button
+          type="button"
           onClick={() => setTab('catalog')}
           className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
             tab === 'catalog'
@@ -145,8 +151,8 @@ export default function PluginsPage() {
 
       {loading && (
         <div className="animate-pulse space-y-3">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="card">
+          {placeholderKeys(5).map((key) => (
+            <div key={key} className="card">
               <div className="h-5 w-48 rounded bg-jellyfin-surface-light" />
               <div className="mt-2 h-3 w-96 rounded bg-jellyfin-surface-light" />
             </div>
@@ -169,6 +175,7 @@ export default function PluginsPage() {
                 <p className="mt-1 text-xs text-[#666680]">{plugin.Description}</p>
               </div>
               <button
+                type="button"
                 onClick={() => handleToggle(plugin.Id, !!plugin.enabled)}
                 className={`rounded-lg p-2 transition-colors ${
                   plugin.enabled
@@ -210,6 +217,7 @@ export default function PluginsPage() {
             <div className="flex flex-wrap items-center gap-2">
               {categories.map((cat) => (
                 <button
+                  type="button"
                   key={cat}
                   onClick={() => setCategoryFilter(categoryFilter === cat ? '' : cat)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
@@ -243,6 +251,7 @@ export default function PluginsPage() {
                     <p className="mt-1 text-xs text-[#666680]">{plugin.Description}</p>
                   </div>
                   <button
+                    type="button"
                     onClick={() => handleInstall(plugin.Id)}
                     disabled={isInstalled || installingId === plugin.Id}
                     className={`btn-primary inline-flex items-center gap-2 text-sm ${

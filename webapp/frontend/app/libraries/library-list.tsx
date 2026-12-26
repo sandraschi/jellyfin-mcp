@@ -1,28 +1,28 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { fetchLibraries } from '@/utils/api';
+import { type LibraryItem, errorText, fetchLibraries } from '@/utils/api';
 import { libraryTypeColor } from '@/utils/jellyfin-media';
 import {
-  Film,
-  Tv,
-  Music,
-  Image,
   BookOpen,
-  Video,
-  FolderOpen,
   CheckCircle,
   Clock,
+  Film,
+  FolderOpen,
+  Image,
+  Music,
+  Tv,
+  Video,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 export function LibraryList() {
-  const [libraries, setLibraries] = useState<any[]>([]);
+  const [libraries, setLibraries] = useState<LibraryItem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchLibraries()
       .then(setLibraries)
-      .catch(() => setError('Failed to load libraries'));
+      .catch((err) => setError(errorText(err, 'Failed to load libraries')));
   }, []);
 
   const typeIcons: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -51,18 +51,19 @@ export function LibraryList() {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {libraries.map((lib: any) => {
+        {libraries.map((lib) => {
           const Icon = typeIcons[lib.type] || FolderOpen;
           return (
-            <div
-              key={lib.id || lib.name}
-              className="card group flex flex-col gap-4"
-            >
+            <div key={lib.id || lib.name} className="card group flex flex-col gap-4">
               <div className="flex items-start justify-between">
-                <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${libraryTypeColor(lib.type)}`}>
+                <div
+                  className={`flex h-12 w-12 items-center justify-center rounded-xl ${libraryTypeColor(lib.type)}`}
+                >
                   <Icon className="h-6 w-6" />
                 </div>
-                <span className={`badge ${libraryTypeColor(lib.type).split(' ')[0]} ${libraryTypeColor(lib.type).split(' ')[1]}`}>
+                <span
+                  className={`badge ${libraryTypeColor(lib.type).split(' ')[0]} ${libraryTypeColor(lib.type).split(' ')[1]}`}
+                >
                   {lib.type}
                 </span>
               </div>
@@ -78,7 +79,9 @@ export function LibraryList() {
                   <Clock className="h-3.5 w-3.5 text-amber-400" />
                 )}
                 <span className="text-[11px] text-[#666680]">
-                  {lib.lastScanStatus === 'completed' ? 'Last scan complete' : lib.lastScanStatus || 'Not scanned'}
+                  {lib.lastScanStatus === 'completed'
+                    ? 'Last scan complete'
+                    : lib.lastScanStatus || 'Not scanned'}
                 </span>
               </div>
             </div>
@@ -88,7 +91,9 @@ export function LibraryList() {
           <div className="card col-span-full flex flex-col items-center py-16">
             <FolderOpen className="mb-3 h-10 w-10 text-[#444460]" />
             <p className="text-sm text-[#666680]">No media libraries found</p>
-            <p className="mt-1 text-xs text-[#555570]">Add libraries through the Jellyfin dashboard</p>
+            <p className="mt-1 text-xs text-[#555570]">
+              Add libraries through the Jellyfin dashboard
+            </p>
           </div>
         )}
       </div>

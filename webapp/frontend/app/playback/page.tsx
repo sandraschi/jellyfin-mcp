@@ -1,22 +1,23 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { API_BASE, errorText, fetchSessions, sendPlaybackCommand } from '@/utils/api';
+import { placeholderKeys } from '@/utils/placeholder';
 import {
-  Play,
+  Activity,
+  Cpu,
+  Monitor,
   Pause,
-  Square,
-  SkipForward,
+  Play,
+  Radio,
   SkipBack,
+  SkipForward,
+  Square,
+  User,
   Volume2,
   VolumeX,
-  Activity,
-  Radio,
-  Monitor,
-  User,
-  Cpu,
   Zap,
 } from 'lucide-react';
-import { fetchSessions, sendPlaybackCommand, API_BASE } from '@/utils/api';
+import { useCallback, useEffect, useState } from 'react';
 
 interface PlaybackSession {
   Id: string;
@@ -51,8 +52,8 @@ export default function PlaybackPage() {
       const data = await fetchSessions();
       setSessions(data as PlaybackSession[]);
       setError(null);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load sessions');
+    } catch (err) {
+      setError(errorText(err, 'Failed to load sessions'));
     } finally {
       setLoading(false);
     }
@@ -65,9 +66,7 @@ export default function PlaybackPage() {
     try {
       const wsBase =
         API_BASE ||
-        (window.location.protocol === 'https:' ? 'https:' : 'http:') +
-          '//' +
-          window.location.host;
+        `${window.location.protocol === 'https:' ? 'https:' : 'http:'}//${window.location.host}`;
       const wsUrl = `${wsBase.replace(/^http/, 'ws')}/ws`;
       ws = new WebSocket(wsUrl);
 
@@ -123,15 +122,17 @@ export default function PlaybackPage() {
         <div className="flex items-center gap-3">
           <span
             className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
-              wsConnected
-                ? 'bg-green-500/10 text-green-400'
-                : 'bg-red-500/10 text-red-400'
+              wsConnected ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'
             }`}
           >
-            <span className={`h-2 w-2 rounded-full ${wsConnected ? 'animate-pulse bg-green-400' : 'bg-red-400'}`} />
+            <span
+              className={`h-2 w-2 rounded-full ${wsConnected ? 'animate-pulse bg-green-400' : 'bg-red-400'}`}
+            />
             {wsConnected ? 'WebSocket Live' : 'WebSocket Offline'}
           </span>
-          <span className="text-xs text-[#666680]">{sessions.length} active session{sessions.length !== 1 ? 's' : ''}</span>
+          <span className="text-xs text-[#666680]">
+            {sessions.length} active session{sessions.length !== 1 ? 's' : ''}
+          </span>
         </div>
       </div>
 
@@ -143,8 +144,8 @@ export default function PlaybackPage() {
 
       {loading && (
         <div className="animate-pulse space-y-4">
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="card">
+          {placeholderKeys(3).map((key) => (
+            <div key={key} className="card">
               <div className="space-y-3">
                 <div className="h-5 w-48 rounded bg-jellyfin-surface-light" />
                 <div className="h-2 w-full rounded-full bg-jellyfin-surface-light" />
@@ -158,7 +159,9 @@ export default function PlaybackPage() {
         <div className="card flex flex-col items-center py-16">
           <Activity className="mb-3 h-10 w-10 text-[#444460]" />
           <p className="text-sm text-[#666680]">No active sessions</p>
-          <p className="mt-1 text-xs text-[#555570]">Start playback from any Jellyfin client to see it here</p>
+          <p className="mt-1 text-xs text-[#555570]">
+            Start playback from any Jellyfin client to see it here
+          </p>
         </div>
       )}
 
@@ -206,9 +209,7 @@ function SessionCard({
             )}
           </div>
           <div>
-            <h3 className="font-semibold text-white">
-              {item?.Name || 'Nothing playing'}
-            </h3>
+            <h3 className="font-semibold text-white">{item?.Name || 'Nothing playing'}</h3>
             <p className="text-xs text-[#666680]">
               {item?.Type || '—'} {item?.ProductionYear ? `· ${item.ProductionYear}` : ''}
             </p>
@@ -219,7 +220,9 @@ function SessionCard({
             <Monitor className="mr-1 h-3 w-3" />
             {session.Client}
           </span>
-          <span className={`badge ${session.PlayState.PlayMethod === 'Transcode' ? 'badge-blue' : 'badge-purple'}`}>
+          <span
+            className={`badge ${session.PlayState.PlayMethod === 'Transcode' ? 'badge-blue' : 'badge-purple'}`}
+          >
             <Zap className="mr-1 h-3 w-3" />
             {session.PlayState.PlayMethod === 'Transcode' ? 'Transcoding' : 'Direct Play'}
           </span>
@@ -251,12 +254,14 @@ function SessionCard({
 
             <div className="flex items-center gap-1.5">
               <button
+                type="button"
                 onClick={() => onCommand('previous')}
                 className="rounded-lg p-1.5 text-[#666680] transition-colors hover:bg-jellyfin-surface-light hover:text-white"
               >
                 <SkipBack className="h-4 w-4" />
               </button>
               <button
+                type="button"
                 onClick={() => onCommand(session.PlayState.IsPaused ? 'play' : 'pause')}
                 className="rounded-xl bg-jellyfin-purple/20 p-2 text-jellyfin-purple-light transition-all hover:bg-jellyfin-purple/30 hover:shadow-lg hover:shadow-jellyfin-purple/20"
               >
@@ -267,12 +272,14 @@ function SessionCard({
                 )}
               </button>
               <button
+                type="button"
                 onClick={() => onCommand('next')}
                 className="rounded-lg p-1.5 text-[#666680] transition-colors hover:bg-jellyfin-surface-light hover:text-white"
               >
                 <SkipForward className="h-4 w-4" />
               </button>
               <button
+                type="button"
                 onClick={() => onCommand('stop')}
                 className="rounded-lg p-1.5 text-[#666680] transition-colors hover:bg-red-500/20 hover:text-red-400"
               >
@@ -280,6 +287,7 @@ function SessionCard({
               </button>
               <div className="ml-2 flex items-center gap-1 text-[#666680]">
                 <button
+                  type="button"
                   onClick={() => onCommand(session.PlayState.IsMuted ? 'unmute' : 'mute')}
                   className="rounded-lg p-1.5 transition-colors hover:bg-jellyfin-surface-light hover:text-white"
                 >

@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { fetchMedia } from '@/utils/api';
-import { jellyfinImageUrl, formatRuntime } from '@/utils/jellyfin-media';
+import { type MediaItem, errorText, fetchMedia } from '@/utils/api';
+import { formatRuntime, jellyfinImageUrl } from '@/utils/jellyfin-media';
 import { Star } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 const mediaTypes = ['Movies', 'Series', 'Music', 'Photos', 'Books'];
 
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function MediaGrid({ mediaType }: Props) {
-  const [data, setData] = useState<{ Items: any[]; TotalRecordCount: number }>({
+  const [data, setData] = useState<{ Items: MediaItem[]; TotalRecordCount: number }>({
     Items: [],
     TotalRecordCount: 0,
   });
@@ -22,7 +22,7 @@ export function MediaGrid({ mediaType }: Props) {
   useEffect(() => {
     fetchMedia(mediaType)
       .then(setData)
-      .catch(() => setError(`Failed to load ${mediaType}`));
+      .catch((err) => setError(errorText(err, `Failed to load ${mediaType}`)));
   }, [mediaType]);
 
   return (
@@ -58,7 +58,7 @@ export function MediaGrid({ mediaType }: Props) {
       )}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-        {data.Items.map((item: any) => (
+        {data.Items.map((item) => (
           <MediaCard key={item.Id} item={item} />
         ))}
         {data.Items.length === 0 && (
@@ -71,8 +71,10 @@ export function MediaGrid({ mediaType }: Props) {
   );
 }
 
-function MediaCard({ item }: { item: any }) {
-  const imageUrl = item.Id ? jellyfinImageUrl(item.Id, 'Primary', 0, { width: 400, quality: 80 }) : null;
+function MediaCard({ item }: { item: MediaItem }) {
+  const imageUrl = item.Id
+    ? jellyfinImageUrl(item.Id, 'Primary', 0, { width: 400, quality: 80 })
+    : null;
   const fallbackGradient = 'from-jellyfin-purple/30 to-jellyfin-blue/20';
 
   return (
@@ -86,7 +88,9 @@ function MediaCard({ item }: { item: any }) {
             loading="lazy"
           />
         ) : (
-          <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${fallbackGradient}`}>
+          <div
+            className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${fallbackGradient}`}
+          >
             <span className="text-4xl font-bold text-white/20">
               {item.Name?.charAt(0)?.toUpperCase() || '?'}
             </span>
