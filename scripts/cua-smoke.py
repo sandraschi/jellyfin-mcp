@@ -2,7 +2,8 @@
 # ruff: noqa: S310  (urlopen is only used for loopback health/diagnostics URLs built from config)
 """CUA smoke test for NSIS-installed fleet apps (pywinauto-mcp canary).
 
-CUA_SMOKE_VERSION = 25  (v25: a minimized window is restored before it is
+CUA_SMOKE_VERSION = 26  (v26: the app's own WebView2 window does not count as
+covering it; a sidebar that cannot be scrolled fails) (v25: a minimized window is restored before it is
 measured; page names are compared without their icon) (v24: one run at a time uses the screen; the app stays on top, so
 stray terminals cannot cover it; the app's own terminals fail the run) (v23: uninstall and log checks look at this
 app, and fail when it stays registered) (v22: window lookup no longer waits for
@@ -283,9 +284,24 @@ def _covered_by(handle: int) -> str:
             continue
         x0, y0, x1, y1 = w["rect"]
         if max(0, min(right, x1) - max(left, x0)) * max(0, min(bottom, y1) - max(top, y0)) * 10 >= area:
-            exe = _processes().get(w["pid"], (0, "unknown program"))[1]
-            return f"'{w['title'] or w['class']}' ({exe})"
+            processes = _processes()
+            exe = processes.get(w["pid"], (0, "unknown program"))[1]
+            # The app's own WebView2 draws the page; its window is no other program. A
+            # terminal that the app opened still counts.
+            if exe.lower() == "msedgewebview2.exe" and _is_child_of(w["pid"], app["pid"], processes):
+                continue
+            return f"'{w['title'] or w['class']}' ({exe}, process {w['pid']}, area {w['rect']}, app {app['rect']})"
     return ""
+
+
+def _is_child_of(process: int, ancestor: int, processes: dict[int, tuple[int, str]]) -> bool:
+    seen: set[int] = set()
+    while process in processes and process not in seen:
+        seen.add(process)
+        process = processes[process][0]
+        if process == ancestor:
+            return True
+    return False
 
 
 def _keep_on_top(handle: int):
@@ -1155,7 +1171,8 @@ def nav_click_through(output_dir: str):
         stable_rounds = 0
         for _ in range(15):
             if not _scroll_sidebar(w, handle, viewport, 3):
-                break
+                # comms-mcp 0.9.2: 5 of 15 pages were never opened and the run still passed
+                phase_fail("the sidebar could not be scrolled, so pages below the visible part are unchecked")
             time.sleep(0.4)
             grown = False
             for label, _el in _sidebar_links(w):
