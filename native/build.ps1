@@ -113,6 +113,10 @@ $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
 npx --yes "@tauri-apps/cli@^2" build --bundles nsis
 if ($LASTEXITCODE -ne 0) { throw "Tauri build failed with exit code $LASTEXITCODE" }
 Pop-Location
+$shell = "$PSScriptRoot\target\release\$RepoName-native.exe"
+if ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($shell)).Contains("VCRUNTIME140.dll")) {
+    throw "$shell needs VCRUNTIME140.dll and would not start on a clean PC (see .cargo/config.toml)"
+}
 
 $built = @(Get-ChildItem "$nsisDir\*_${version}_x64-setup.exe")
 if ($built.Count -ne 1) { throw "Expected one installer for $version in $nsisDir, found $($built.Count)" }

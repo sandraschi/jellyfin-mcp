@@ -7,6 +7,9 @@
 - `INSTALL.md`.
 
 ### Fixed
+- Requests use the `Authorization: MediaBrowser` header. Jellyfin 12 no longer accepts the old `X-Emby-Token` by default.
+  Not tested against a real server.
+- The desktop app did not start on a PC without the Microsoft Visual C++ runtime. The runtime is now built in.
 - The Claude Desktop bundle did not start on a PC without this repo: the `openai` package was missing in its list.
 - The installed app could not show anything: its backend had none of the routes the window calls. It now contains the
   web backend.
