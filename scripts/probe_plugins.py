@@ -4,12 +4,13 @@ import asyncio
 
 import httpx
 
+from jellyfin_mcp.auth import authorization_header
 from jellyfin_mcp.config import get_settings
 
 
 async def main() -> None:
     settings = get_settings()
-    headers = {"X-Emby-Token": settings.api_key}
+    headers = authorization_header(settings.api_key)
     base = settings.server_url
 
     paths = [

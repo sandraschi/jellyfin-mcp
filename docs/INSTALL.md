@@ -37,7 +37,7 @@ Or via curl:
 ```bash
 curl -X POST "http://localhost:8096/Users/AuthenticateByName" \
   -H "Content-Type: application/json" \
-  -H 'X-Emby-Authorization: MediaBrowser Client="mcp", Device="server", DeviceId="mcp-001", Version="1.0"' \
+  -H 'Authorization: MediaBrowser Client="mcp", Device="server", DeviceId="mcp-001", Version="1.0"' \
   -d '{"Username": "your-user", "Pw": "your-password"}'
 ```
 

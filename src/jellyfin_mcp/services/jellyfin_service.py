@@ -4,6 +4,7 @@ from typing import Any
 
 import httpx
 
+from ..auth import authorization_header
 from .base import AuthenticationError, BaseService, JellyfinConnectionError, NotFoundError
 
 
@@ -22,7 +23,7 @@ class JellyfinService(BaseService):
         self._http = httpx.AsyncClient(
             base_url=self.base_url,
             timeout=self.timeout,
-            headers={"X-Emby-Token": self.api_key},
+            headers=authorization_header(self.api_key),
         )
         try:
             resp = await self._http.get("/System/Info")

@@ -6,6 +6,8 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 
+from jellyfin_mcp.auth import authorization_header
+
 # Try to load .env from repo root
 _env_path = Path(__file__).parent.parent.parent.parent / ".env"
 if _env_path.exists():
@@ -22,7 +24,7 @@ def _get_jellyfin_config():
 
 def get_client() -> httpx.AsyncClient:
     url, api_key = _get_jellyfin_config()
-    headers = {"X-Emby-Token": api_key, "Accept": "application/json"}
+    headers = {**authorization_header(api_key), "Accept": "application/json"}
     return httpx.AsyncClient(base_url=url, headers=headers, timeout=30, follow_redirects=True)
 
 
