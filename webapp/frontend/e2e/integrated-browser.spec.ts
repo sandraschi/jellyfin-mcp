@@ -8,10 +8,11 @@
  *
  * Playwright runs the same assertions headlessly for CI.
  */
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { NAV_ITEMS, navigateViaSidebar, waitForAppReady } from './fixtures';
 
-export const INTEGRATED_BROWSER_SCENARIOS = [
+// biome-ignore lint/correctness/noUnusedVariables: checklist for a manual run, see above
+const INTEGRATED_BROWSER_SCENARIOS = [
   {
     id: 'overview',
     url: '/',
@@ -41,9 +42,7 @@ test.describe('Integrated browser parity @browser', () => {
       await page.waitForTimeout(800);
     }
 
-    const critical = errors.filter(
-      (e) => !e.includes('favicon') && !e.includes('hydration'),
-    );
+    const critical = errors.filter((e) => !e.includes('favicon') && !e.includes('hydration'));
     expect(critical).toEqual([]);
   });
 

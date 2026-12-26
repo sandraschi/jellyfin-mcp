@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { waitForAppReady } from './fixtures';
 
 test.describe('Help page', () => {
@@ -26,7 +26,9 @@ test.describe('Help page', () => {
   });
 
   test('FAQ entries are rendered', async ({ page }) => {
-    await expect(page.getByText('How do I connect jellyfin-mcp to my Jellyfin server?')).toBeVisible();
+    await expect(
+      page.getByText('How do I connect jellyfin-mcp to my Jellyfin server?'),
+    ).toBeVisible();
     await expect(page.getByText(/API key/i).first()).toBeVisible();
   });
 });

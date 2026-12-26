@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { type Page, expect } from '@playwright/test';
 
 /** Sidebar navigation targets — must match sidebar.tsx */
 export const NAV_ITEMS = [

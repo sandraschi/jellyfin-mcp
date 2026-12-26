@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { NAV_ITEMS, navigateViaSidebar, waitForAppReady } from './fixtures';
 
 test.describe('Full user journey', () => {
@@ -35,9 +35,7 @@ test.describe('Full user journey', () => {
       await expect(page.getByRole('heading', { name: item.heading, level: 2 })).toBeVisible();
     }
 
-    const critical = errors.filter(
-      (e) => !e.includes('favicon') && !e.includes('hydration'),
-    );
+    const critical = errors.filter((e) => !e.includes('favicon') && !e.includes('hydration'));
     expect(critical).toEqual([]);
   });
 

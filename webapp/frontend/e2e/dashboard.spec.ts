@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { waitForAppReady } from './fixtures';
 
 test.describe('Overview dashboard', () => {
@@ -16,7 +16,10 @@ test.describe('Overview dashboard', () => {
 
   test('shows server version from live Jellyfin', async ({ page }) => {
     await page.waitForTimeout(3000);
-    const card = page.locator('text=Server Version').locator('xpath=ancestor::div[contains(@class,"card")]').first();
+    const card = page
+      .locator('text=Server Version')
+      .locator('xpath=ancestor::div[contains(@class,"card")]')
+      .first();
     const text = await card.textContent();
     if (!text || text.includes('—')) {
       test.skip(true, 'Jellyfin server info unavailable — check JELLYFIN_API_KEY in .env');
