@@ -9,6 +9,8 @@ import aiohttp
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from starlette.websockets import WebSocketState
 
+from jellyfin_mcp.auth import authorization_header
+
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
@@ -33,7 +35,7 @@ async def _jellyfin_listener():
 
     try:
         session = aiohttp.ClientSession()
-        ws = await session.ws_connect(ws_url, headers={"X-Emby-Token": api_key}, heartbeat=30)
+        ws = await session.ws_connect(ws_url, headers=authorization_header(api_key), heartbeat=30)
         logger.info("WebSocket connected to Jellyfin at %s", ws_url)
 
         while True:

@@ -6,6 +6,8 @@ import logging
 
 import aiohttp
 
+from ..auth import authorization_header
+
 
 class WebSocketService:
     """Manages Jellyfin WebSocket connection and dispatches events."""
@@ -24,7 +26,7 @@ class WebSocketService:
         try:
             self._ws = await aiohttp.ClientSession().ws_connect(
                 ws_url,
-                headers={"X-Emby-Token": self.api_key},
+                headers=authorization_header(self.api_key),
                 heartbeat=30,
             )
             self._running = True

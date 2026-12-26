@@ -7,6 +7,8 @@ from fastapi import APIRouter, Response
 from fastapi.responses import StreamingResponse
 from starlette.background import BackgroundTask
 
+from jellyfin_mcp.auth import authorization_header
+
 from ..jel import get_api_key, get_base_url
 
 logger = logging.getLogger(__name__)
@@ -23,11 +25,10 @@ async def proxy_image(path: str):
         return Response(status_code=500, content="JELLYFIN_API_KEY not set")
 
     url = f"{base_url}/{path}"
-    params = {"X-Emby-Token": api_key}
 
     client = httpx.AsyncClient(follow_redirects=True)
     try:
-        req = client.build_request("GET", url, params=params)
+        req = client.build_request("GET", url, headers=authorization_header(api_key))
         r = await client.send(req, stream=True)
 
         return StreamingResponse(
