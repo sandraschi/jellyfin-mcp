@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.2",
   "name": "jellyfin-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "FastMCP 3.2+ server for Jellyfin Media Server — open-source Plex alternative with plugins, WebSocket real-time events, and full OpenAPI. Includes React webapp + Tauri native wrapper.",
   "author": { "name": "sandraschi" },
   "server": {
@@ -12,8 +12,26 @@
       "args": ["run","--directory","${__dirname}","run_server.py"],
       "env": {
         "PYTHONPATH": "${__dirname}/src",
-        "PYTHONUNBUFFERED": "1"
+        "PYTHONUNBUFFERED": "1",
+        "JELLYFIN_URL": "${user_config.jellyfin_url}",
+        "JELLYFIN_API_KEY": "${user_config.jellyfin_api_key}"
       }
+    }
+  },
+  "user_config": {
+    "jellyfin_url": {
+      "type": "string",
+      "title": "Jellyfin address",
+      "description": "Address of your Jellyfin server",
+      "default": "http://localhost:8096",
+      "required": true
+    },
+    "jellyfin_api_key": {
+      "type": "string",
+      "title": "Jellyfin API key",
+      "description": "Create one in Jellyfin under Dashboard > API Keys",
+      "sensitive": true,
+      "required": true
     }
   },
   "tools": [
