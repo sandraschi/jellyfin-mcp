@@ -2,8 +2,11 @@
 # ruff: noqa: S310  (urlopen is only used for loopback health/diagnostics URLs built from config)
 """CUA smoke test for NSIS-installed fleet apps (pywinauto-mcp canary).
 
-CUA_SMOKE_VERSION = 26  (v26: the app's own WebView2 window does not count as
-covering it; a sidebar that cannot be scrolled fails) (v25: a minimized window is restored before it is
+CUA_SMOKE_VERSION = 28  (v28: a sidebar that cannot be scrolled fails the nav
+walk) (v27: the app's own WebView windows do not count as
+covering it) (v26: a first-run dialog is closed (config
+`first_run_close`), and the nav walk fails when something covers every page;
+only the sidebar's own column is scanned) (v25: a minimized window is restored before it is
 measured; page names are compared without their icon) (v24: one run at a time uses the screen; the app stays on top, so
 stray terminals cannot cover it; the app's own terminals fail the run) (v23: uninstall and log checks look at this
 app, and fail when it stays registered) (v22: window lookup no longer waits for
@@ -42,6 +45,7 @@ Phases (planned Phase 3): nav sidebar click-through, floating chat visibility.
 
 import argparse
 import hashlib
+import itertools
 import json
 import os
 import subprocess
@@ -74,7 +78,7 @@ def load_config(path: str | None = None) -> dict:
     return {k: _expand(v) for k, v in cfg.items()}
 
 
-CUA_SMOKE_VERSION = 26  # bump when template changes; see docstring
+CUA_SMOKE_VERSION = 28  # bump when template changes; see docstring
 
 
 def _check_version():
@@ -284,24 +288,11 @@ def _covered_by(handle: int) -> str:
             continue
         x0, y0, x1, y1 = w["rect"]
         if max(0, min(right, x1) - max(left, x0)) * max(0, min(bottom, y1) - max(top, y0)) * 10 >= area:
-            processes = _processes()
-            exe = processes.get(w["pid"], (0, "unknown program"))[1]
-            # The app's own WebView2 draws the page; its window is no other program. A
-            # terminal that the app opened still counts.
-            if exe.lower() == "msedgewebview2.exe" and _is_child_of(w["pid"], app["pid"], processes):
-                continue
-            return f"'{w['title'] or w['class']}' ({exe}, process {w['pid']}, area {w['rect']}, app {app['rect']})"
+            parent, exe = _processes().get(w["pid"], (0, "unknown program"))
+            if parent == app["pid"] and exe.lower() == "msedgewebview2.exe":
+                continue  # the app's own WebView: part of the app, and often not even visible
+            return f"'{w['title'] or w['class']}' ({exe})"
     return ""
-
-
-def _is_child_of(process: int, ancestor: int, processes: dict[int, tuple[int, str]]) -> bool:
-    seen: set[int] = set()
-    while process in processes and process not in seen:
-        seen.add(process)
-        process = processes[process][0]
-        if process == ancestor:
-            return True
-    return False
 
 
 def _keep_on_top(handle: int):
@@ -798,8 +789,39 @@ def verify_window():
         if isinstance(w, int) and isinstance(h, int) and w > 0 and h > 0 and (w < 100 or h < 100):
             phase_fail(f"Window too small: {w}x{h}")
         _foreground_and_maximize(win.get("handle", 0))
+        _close_first_run(win.get("handle", 0))
     else:
         phase_fail(f"Window matching '{WINDOW_TITLE_RE}' not found")
+
+
+def _close_first_run(handle: int):
+    """Press the button that closes the app's first-run dialog, when the config names it.
+
+    A dialog that only a fresh PC shows covers every page: the walk then "verifies" twelve
+    pages by reading the same dialog twelve times (windows-computer-use-mcp, 2026-12-27).
+    """
+    name = cfg("first_run_close")
+    if not name:
+        return
+    import pywinauto
+
+    def button():
+        w = pywinauto.Application(backend="uia").connect(handle=handle).window(handle=handle)
+        return next((b for b in w.descendants(control_type="Button") if (b.window_text() or "").strip() == name), None)
+
+    for _ in range(10):
+        found = button()
+        if found:
+            break
+        time.sleep(2)
+    else:
+        log_warn(f"First-run button '{name}' not found (normal when the app has run on this PC before)")
+        return
+    found.invoke()
+    time.sleep(2)
+    if button():
+        phase_fail(f"First-run dialog still open after pressing '{name}'")
+    log(f"First-run dialog closed with '{name}'")
 
 
 # ── Phase 5: Screenshot ──────────────────────────────────────────────
@@ -938,11 +960,13 @@ def _verify_page_ocr(text: str, label: str, expected: str) -> bool:
 _NAV_STATE = {"pages": 0}  # pages visited by the last nav walk; feeds the backend-receipt phase
 
 
-def _sidebar_links(w):
+def _sidebar_links(w, column=None):
     """Sidebar links read from the live UI, top to bottom, as [(label, element)].
 
     The sidebar is the largest group of visible, labelled Hyperlinks sharing one x-extent,
-    so in-page links elsewhere on the page are not mistaken for navigation.
+    so in-page links elsewhere on the page are not mistaken for navigation. Pass that
+    x-extent as `column` once it is known: when the sidebar scrolls away with the page, an
+    in-page list of links can become the largest group.
     """
     columns = {}
     for el in w.descendants(control_type="Hyperlink"):
@@ -954,10 +978,9 @@ def _sidebar_links(w):
         except Exception:  # element vanished mid-scan, next pass re-reads it
             continue
         columns.setdefault((rect.left, rect.right), []).append((rect.top, label, el))
-    if not columns:
-        return []
+    entries = columns.get(column, []) if column else max(columns.values(), key=len, default=[])
     seen, links = set(), []
-    for _top, label, el in sorted(max(columns.values(), key=len), key=lambda item: item[0]):
+    for _top, label, el in sorted(entries, key=lambda item: item[0]):
         if label not in seen:
             seen.add(label)
             links.append((label, el))
@@ -1101,6 +1124,29 @@ def _menu_open(w) -> bool:
     return False
 
 
+def _pages_covered(snaps: list) -> bool:
+    """True if the middle of the window never changes from page to page: something covers them all.
+
+    Measured on six apps: real pages differ by 1 to 29 percent there, a few pairs of empty
+    pages by 0; behind a dialog every pair differs by 0.
+    """
+    from PIL import Image, ImageChops
+
+    middles = []
+    for path in snaps:
+        with Image.open(path) as im:
+            w, h = im.size
+            box = (int(w * 0.35), int(h * 0.3), int(w * 0.7), int(h * 0.8))
+            middles.append(im.convert("L").crop(box).resize((160, 100)))
+    if len(middles) < 3:
+        return False
+    for a, b in itertools.pairwise(middles):
+        pixels = ImageChops.difference(a, b).tobytes()
+        if sum(p > 40 for p in pixels) > len(pixels) * 0.005:
+            return False
+    return True
+
+
 def _log_nav_changes(snap_dir: str, labels: list):
     """Say when pages were added or removed since the last run, then remember this run."""
     path = os.path.join(snap_dir, "nav-last.json")
@@ -1173,9 +1219,9 @@ def nav_click_through(output_dir: str):
             if not _scroll_sidebar(w, handle, viewport, 3):
                 # comms-mcp 0.9.2: 5 of 15 pages were never opened and the run still passed
                 phase_fail("the sidebar could not be scrolled, so pages below the visible part are unchecked")
-            time.sleep(0.4)
+            time.sleep(1.2)  # a slow PC reports the new positions late
             grown = False
-            for label, _el in _sidebar_links(w):
+            for label, _el in _sidebar_links(w, viewport):
                 if label not in seen:
                     seen.append(label)
                     grown = True
@@ -1183,10 +1229,13 @@ def nav_click_through(output_dir: str):
                 stable_rounds = 0
             else:
                 stable_rounds += 1
-                if stable_rounds >= 2:
+                if stable_rounds >= 3:
                     break
         if len(seen) > len(labels):
             log(f"Scrolling discovery added {len(seen) - len(labels)} below-fold pages")
+        else:
+            _capture_visible(handle, os.path.join(snap_dir, "scrolled.png"))
+            log("Scrolling the sidebar showed no further pages (picture: scrolled.png)")
         labels = seen
         _scroll_sidebar(w, handle, viewport, -30)
         time.sleep(0.6)
@@ -1203,6 +1252,7 @@ def nav_click_through(output_dir: str):
         if label not in labels
     ]
     previous = None
+    snaps: list = []
     for index, label in enumerate(labels, 1):
         try:
             _ensure_uncovered(handle)
@@ -1248,6 +1298,7 @@ def nav_click_through(output_dir: str):
             if digest == previous:
                 failures.append((label, "screenshot identical to the previous page: navigation had no visible effect"))
             previous = digest
+            snaps.append(snap_path)
 
             text = text_full
             if not _verify_page_ocr(text, label, ""):
@@ -1269,6 +1320,10 @@ def nav_click_through(output_dir: str):
 
     _release_mouse(handle)
     _NAV_STATE["pages"] = len(labels)
+    if _pages_covered(snaps):
+        failures.append(
+            ("all pages", "the middle of the window never changes: a dialog covers them (set first_run_close)")
+        )
     if failures:
         phase_fail(f"nav walk problems: {failures}")
     log(f"All {len(labels)} discovered pages navigated, each visibly different from the last")
