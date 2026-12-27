@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "smoke_version": 28,
+  "product": "Jellyfin MCP",
+  "installer": "new-setup.exe",
+  "installer_sha256": "7347ef8f47a77813a9f51c5cc4f20d5951753a534870b6276bf489157b37f348",
+  "installer_size": 39637115,
+  "pywinauto": true,
+  "backend_receipt_proof": true,
+  "phases": [
+    {
+      "name": "Kill stale processes",
+      "ok": true
+    },
+    {
+      "name": "Install NSIS",
+      "ok": true
+    },
+    {
+      "name": "Launch app",
+      "ok": true
+    },
+    {
+      "name": "Verify window",
+      "ok": true
+    },
+    {
+      "name": "Screenshot",
+      "ok": true
+    },
+    {
+      "name": "Feature route",
+      "ok": true
+    },
+    {
+      "name": "Check diagnostics",
+      "ok": true
+    },
+    {
+      "name": "WebView bridge",
+      "ok": true
+    },
+    {
+      "name": "Nav click-through",
+      "ok": true
+    },
+    {
+      "name": "Backend-receipt proof",
+      "ok": true
+    },
+    {
+      "name": "Analyze app logs",
+      "ok": true
+    },
+    {
+      "name": "No terminals opened by the app",
+      "ok": true
+    },
+    {
+      "name": "Uninstall",
+      "ok": true
+    }
+  ],
+  "passed": 13,
+  "failed": 0,
+  "all_passed": true,
+  "finished_at": "2026-12-27T00:10:33.311546+00:00"
+}

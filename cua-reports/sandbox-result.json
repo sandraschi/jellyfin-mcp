@@ -1,0 +1,76 @@
+{
+  "version": "0.1.1",
+  "installer_sha256": "7347ef8f47a77813a9f51c5cc4f20d5951753a534870b6276bf489157b37f348",
+  "all_passed": true,
+  "finished": true,
+  "cua_all_passed": true,
+  "update_tested": false,
+  "checks": [
+    {
+      "check": "test tools load",
+      "ok": true,
+      "detail": "C:\\py\\Lib\\site-packages\\pywinauto\\keyboard.py:105: SyntaxWarning: invalid escape sequence '\\;'\n  option only affects the behavior of keys matching [-=[]\\;',./a-zA-Z0-9 ].  Note"
+    },
+    {
+      "check": "installed",
+      "ok": true,
+      "detail": "C:\\Users\\WDAGUtilityAccount\\AppData\\Local\\Jellyfin MCP\\jellyfin-mcp-native.exe"
+    },
+    {
+      "check": "backend file in resources",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "no .env shipped",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "no backend running after install",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "first start: backend answers",
+      "ok": true,
+      "detail": "22.14050269126892 s"
+    },
+    {
+      "check": "first start: backend process found",
+      "ok": true,
+      "detail": "2 x jellyfin-mcp-backend.exe"
+    },
+    {
+      "check": "close: window found",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "close: whole backend stopped",
+      "ok": true,
+      "detail": "0 left"
+    },
+    {
+      "check": "start after a crash: backend answers",
+      "ok": true,
+      "detail": "8.220302104949951 s"
+    },
+    {
+      "check": "start after a crash: old server replaced",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "check": "close after a crash start: backend stopped",
+      "ok": true,
+      "detail": "0 left"
+    },
+    {
+      "check": "uninstall: program files gone",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "finished_at": "2026-12-27T00:10:49.0313376Z"
+}
